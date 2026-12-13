@@ -296,6 +296,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        binding.mapBtn.setOnClickListener {
+            startActivity(Intent(this, StopMapActivity::class.java))
+        }
+
         // Top Toolbar action buttons
         binding.refreshBtn.setOnClickListener {
             viewModel.manualRefresh()

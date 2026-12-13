@@ -72,6 +72,10 @@ object StopSearchUtil {
         }
     }
 
+    suspend fun allStops(): List<StopSearchResult> = withContext(Dispatchers.IO) {
+        getOrFetchStops()
+    }
+
     suspend fun searchStops(query: String): List<StopSearchResult> = withContext(Dispatchers.IO) {
         val stops = getOrFetchStops()
         if (query.isBlank()) return@withContext stops.take(50)

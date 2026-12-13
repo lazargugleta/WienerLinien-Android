@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 class AddStopActivity : AppCompatActivity() {
 
     companion object {
+        const val EXTRA_RBL = "EXTRA_RBL"
         const val EXTRA_STOP_ID = "EXTRA_STOP_ID"
         const val EXTRA_PRESELECT_HOME = "EXTRA_PRESELECT_HOME"
         const val EXTRA_PRESELECT_WORK = "EXTRA_PRESELECT_WORK"
@@ -67,6 +68,11 @@ class AddStopActivity : AppCompatActivity() {
         if (editingStopId != null) {
             loadStopForEditing(editingStopId!!)
         } else {
+            val rbl = intent.getIntExtra(EXTRA_RBL, -1)
+            if (rbl > 0) lifecycleScope.launch {
+                val stop = StopSearchUtil.allStops().find { it.rblNumber == rbl } ?: return@launch
+                onStopPicked(rbl, stop.stopName, null, null, stop.platform, stop.lines)
+            }
             binding.chipHomeProfile.isChecked = intent.getBooleanExtra(EXTRA_PRESELECT_HOME, false)
             binding.chipWorkProfile.isChecked = intent.getBooleanExtra(EXTRA_PRESELECT_WORK, false)
         }

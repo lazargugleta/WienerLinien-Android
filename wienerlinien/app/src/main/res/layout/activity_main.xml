@@ -100,6 +100,16 @@
                     android:text="All" />
 
                 <com.google.android.material.chip.Chip
+                    android:id="@+id/mapBtn"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Map"
+                    app:chipIcon="@drawable/ic_map"
+                    app:chipIconTint="@color/accent"
+                    app:chipIconVisible="true" />
+
+                <com.google.android.material.chip.Chip
                     android:id="@+id/chipHome"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
