@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/latest/download/app-release.apk",
-  "changelog": "• Choose a departure reminder time and configure widgets after placement.\n• Keep your selected platform on rotation and your map line when saving.\n• See clearer offline times and fewer duplicate refreshes.",
+  "versionCode": 8,
+  "versionName": "1.6.1",
+  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.6.1/app-release.apk",
+  "changelog": "• Pan the map to preview the next two departures at the stop nearest the center. Tap a stop for the full list.",
   "releaseDate": "2026-12-13",
   "isMandatory": false
 }

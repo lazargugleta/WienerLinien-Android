@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="map_hint">Pan to preview · Tap a stop for details</string>
+    <string name="map_preview_empty">No upcoming departures</string>
+    <string name="map_preview_unavailable">Departures unavailable</string>
     <string name="app_name">Wiener Linien</string>
     <string name="platform_preview">PLATFORM PREVIEW · DIRECTION &amp; DEPARTURES</string>
     <string name="preview_loading">Checking departures…</string>
