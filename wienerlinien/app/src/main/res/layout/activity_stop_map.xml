@@ -13,17 +13,34 @@
         app:navigationIcon="?attr/homeAsUpIndicator"
         app:navigationContentDescription="Back">
 
-        <AutoCompleteTextView
-            android:id="@+id/search"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@null"
-            android:hint="Search Vienna stops"
-            android:inputType="textCapWords"
-            android:completionThreshold="1"
-            android:imeOptions="actionDone"
-            android:singleLine="true"
-            android:paddingHorizontal="8dp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <AutoCompleteTextView
+                android:id="@+id/search"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/map_search"
+                android:inputType="textCapWords"
+                android:completionThreshold="1"
+                android:imeOptions="actionDone"
+                android:singleLine="true"
+                android:paddingHorizontal="8dp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/panPreview"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="16dp"
+                android:text="@string/map_preview"
+                android:contentDescription="@string/map_pan_preview"
+                app:switchPadding="8dp" />
+        </LinearLayout>
     </com.google.android.material.appbar.MaterialToolbar>
 
     <FrameLayout

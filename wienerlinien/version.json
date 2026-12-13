@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
-  "versionName": "1.6.2",
-  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.6.2/app-release.apk",
-  "changelog": "• Open the map at your location and tap the target to recenter.\n• See sharper street names and buildings when you zoom in.",
+  "versionCode": 10,
+  "versionName": "1.6.3",
+  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.6.3/app-release.apk",
+  "changelog": "• Use the Preview switch at the top right of the map to turn automatic departure previews on or off. The app remembers your choice. Tap any stop for full departures.",
   "releaseDate": "2026-12-13",
   "isMandatory": false
 }

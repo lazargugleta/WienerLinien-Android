@@ -12,6 +12,7 @@ import android.view.View
 import android.widget.ArrayAdapter
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.edit
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
@@ -128,6 +129,15 @@ class StopMapActivity : AppCompatActivity() {
                 savedInstanceState?.getDouble("lon") ?: 16.37))
             overlays.add(stopOverlay)
         }
+        val preferences = getPreferences(MODE_PRIVATE)
+        binding.panPreview.isChecked = preferences.getBoolean("pan_preview", true)
+        stopOverlay.previewEnabled = binding.panPreview.isChecked
+        binding.panPreview.setOnCheckedChangeListener { _, enabled ->
+            stopOverlay.previewEnabled = enabled
+            preferences.edit { putBoolean("pan_preview", enabled) }
+            if (stopOverlay.stations.isNotEmpty()) updateMapHint()
+            binding.map.invalidate()
+        }
         binding.locate.setOnClickListener { locator.request() }
         if (savedInstanceState == null && locator.permitted) locator.request()
         lifecycleScope.launch {
@@ -156,7 +166,7 @@ class StopMapActivity : AppCompatActivity() {
             }
             stopOverlay.stations = stations.values.toList()
             binding.map.invalidate()
-            binding.hint.text = if (stations.isEmpty()) "No stops available" else getString(R.string.map_hint)
+            updateMapHint()
             binding.search.setAdapter(ArrayAdapter(this@StopMapActivity,
                 android.R.layout.simple_dropdown_item_1line, stations.keys.toList()))
             binding.search.setOnItemClickListener { parent, _, position, _ ->
@@ -170,6 +180,14 @@ class StopMapActivity : AppCompatActivity() {
                 select(it, center = false, restoredLine = savedInstanceState?.getString("line"))
             }
         }
+    }
+
+    private fun updateMapHint() {
+        binding.hint.setText(when {
+            stopOverlay.stations.isEmpty() -> R.string.map_no_stops
+            stopOverlay.previewEnabled -> R.string.map_hint
+            else -> R.string.map_hint_tap
+        })
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
