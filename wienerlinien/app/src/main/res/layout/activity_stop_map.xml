@@ -87,6 +87,17 @@
             android:textColor="@color/text_secondary"
             android:textSize="11sp"
             android:autoLink="web" android:text="Grundkarte: basemap.at" />
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/locate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:contentDescription="@string/locate_me"
+            android:src="@drawable/ic_locate"
+            app:fabCustomSize="48dp"
+            app:backgroundTint="@color/surface"
+            app:tint="@color/bus_blue" />
     </FrameLayout>
 
     <TextView

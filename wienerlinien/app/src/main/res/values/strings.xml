@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="location_settings">Settings</string>
+    <string name="location_permission">Allow location access to find stops near you</string>
+    <string name="location_disabled">Turn on location in system settings to find nearby stops</string>
+    <string name="location_unavailable">Could not get your location. Please try again.</string>
+    <string name="location_outside">Your location is outside the Vienna map</string>
+    <string name="locate_me">Center map on my location</string>
     <string name="map_hint">Pan to preview · Tap a stop for details</string>
     <string name="map_preview_empty">No upcoming departures</string>
     <string name="map_preview_unavailable">Departures unavailable</string>

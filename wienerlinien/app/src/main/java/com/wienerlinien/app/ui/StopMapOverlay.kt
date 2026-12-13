@@ -29,6 +29,7 @@ internal class StopMapOverlay(
 ) : Overlay() {
     var stations = emptyList<Station>()
     var selected: Station? = null
+    var location: GeoPoint? = null
     val hovered = MutableStateFlow<Station?>(null)
     private var lastFrame = 0L
     private val point = Point()
@@ -50,6 +51,18 @@ internal class StopMapOverlay(
         var best = Float.POSITIVE_INFINITY
         var currentDistance = Float.POSITIVE_INFINITY
         var animating = false
+
+        location?.let {
+            projection.toPixels(it, point)
+            val x = point.x.toFloat()
+            val y = point.y.toFloat()
+            paint.color = 0x332169EF
+            canvas.drawCircle(x, y, 18 * density, paint)
+            paint.color = Color.WHITE
+            canvas.drawCircle(x, y, 9 * density, paint)
+            paint.color = 0xFF2169EF.toInt()
+            canvas.drawCircle(x, y, 6.5f * density, paint)
+        }
 
         // Reuse the visible marker pass. No second projection or sorting during a fling.
         for (station in stations) {
