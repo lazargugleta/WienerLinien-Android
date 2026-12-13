@@ -1,10 +1,16 @@
 package com.wienerlinien.app.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.View
 import android.widget.ArrayAdapter
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -15,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.wienerlinien.app.R
 import com.wienerlinien.app.databinding.ActivityStopMapBinding
 import com.wienerlinien.app.databinding.MapPreviewTripBinding
@@ -45,6 +52,51 @@ class StopMapActivity : AppCompatActivity() {
     private var lastMotion = 0L
     private var departures: Job? = null
     private var filter: String? = null
+    private val mapBounds = BoundingBox(48.34, 16.65, 47.96, 15.85)
+    private val locator = StopLocator(this, { location ->
+        val point = GeoPoint(location)
+        if (mapBounds.contains(point)) {
+            if (stopOverlay.selected != null) binding.close.performClick()
+            stopOverlay.location = point
+            binding.map.controller.stopAnimation(false)
+            binding.map.controller.setCenter(point)
+            binding.map.invalidate()
+        } else {
+            locationError(R.string.location_outside)
+        }
+    }, ::locationError)
+
+    private val locationSettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (locator.permitted) locator.request()
+    }
+
+    private fun locationError(message: Int) {
+        stopOverlay.location = null
+        binding.map.invalidate()
+        val settings = when (message) {
+            R.string.location_permission -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null))
+            R.string.location_disabled -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            else -> null
+        }
+        val notice = Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
+        if (settings != null) {
+            notice.setAction(R.string.location_settings) {
+                try {
+                    locationSettings.launch(settings)
+                } catch (_: ActivityNotFoundException) {
+                    Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+                }
+            }
+        }
+        notice.show()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        // A late GPS fix must never move the map after the user starts exploring.
+        locator.cancel()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,20 +109,27 @@ class StopMapActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.toolbar.setNavigationOnClickListener { finish() }
         binding.map.apply {
-            setTileSource(object : OnlineTileSourceBase("ViennaGrey", 10, 19, 256, ".png",
-                arrayOf("https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/")) {
+            setTileSource(object : OnlineTileSourceBase("ViennaHiDPI", 10, 19, 512, ".jpeg",
+                arrayOf("https://mapsneu.wien.gv.at/basemap/bmaphidpi/normal/google3857/")) {
                 override fun getTileURLString(index: Long) = baseUrl +
-                    "${MapTileIndex.getZoom(index)}/${MapTileIndex.getY(index)}/${MapTileIndex.getX(index)}.png"
+                    "${MapTileIndex.getZoom(index)}/${MapTileIndex.getY(index)}/${MapTileIndex.getX(index)}.jpeg"
             })
+            // Keep the same geographic scale and tile count with twice the source resolution.
             setTilesScaledToDpi(true)
+            // Keep the colored street layer quiet behind the transit markers.
+            overlayManager.tilesOverlay.setColorFilter(ColorMatrixColorFilter(
+                ColorMatrix().apply { setSaturation(0.35f) }
+            ))
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            setScrollableAreaLimitDouble(BoundingBox(48.34, 16.65, 47.96, 15.85))
+            setScrollableAreaLimitDouble(mapBounds)
             controller.setZoom(savedInstanceState?.getDouble("zoom") ?: 15.0)
             controller.setCenter(GeoPoint(savedInstanceState?.getDouble("lat") ?: 48.205,
                 savedInstanceState?.getDouble("lon") ?: 16.37))
             overlays.add(stopOverlay)
         }
+        binding.locate.setOnClickListener { locator.request() }
+        if (savedInstanceState == null && locator.permitted) locator.request()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 stopOverlay.hovered.collectLatest { station ->
@@ -92,7 +151,7 @@ class StopMapActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val stations = withContext(Dispatchers.Default) {
                 StopSearchUtil.allStops().filter {
-                    it.latitude in 47.96..48.34 && it.longitude in 15.85..16.65
+                    mapBounds.contains(it.latitude, it.longitude)
                 }.groupBy { it.stopName }.mapValues { Station(it.value) }
             }
             stopOverlay.stations = stations.values.toList()
@@ -124,6 +183,7 @@ class StopMapActivity : AppCompatActivity() {
 
     private fun select(station: Station, center: Boolean = true, restoredLine: String? = null) {
         departures?.cancel()
+        locator.cancel()
         stopOverlay.selected = station
         binding.hint.isVisible = false
         binding.overview.isVisible = true
@@ -290,6 +350,7 @@ class StopMapActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        locator.cancel()
         binding.map.onPause()
         super.onPause()
     }

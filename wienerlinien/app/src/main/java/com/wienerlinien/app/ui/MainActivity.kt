@@ -1,16 +1,10 @@
 package com.wienerlinien.app.ui
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
-import android.os.CancellationSignal
-import android.os.Looper
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -19,7 +13,6 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -45,25 +38,15 @@ class MainActivity : AppCompatActivity() {
     private var isDragging = false
     private val updateManager by lazy { AppUpdateManager(this) }
 
-    // Track active location requests so they are cleanly cancelled in onPause/onDestroy
-    private var locationCancellationSignal: CancellationSignal? = null
-    private var activeLocationListener: LocationListener? = null
+    private val locator = StopLocator(this, { location ->
+        viewModel.searchNearbyStops(location.latitude, location.longitude)
+    }, { message ->
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+        if (message == R.string.location_permission) binding.chipAll.isChecked = true
+    })
 
     // Pending departure reminder if waiting for Android 13+ notification permission
     private var pendingAlarmRequest: Pair<DepartureItem, SavedStop>? = null
-
-    private val locationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            fetchNearbyStopsWithLocation()
-        } else {
-            Snackbar.make(binding.root, "Location permission needed to discover nearby stops", Snackbar.LENGTH_LONG).show()
-            binding.chipAll.isChecked = true
-        }
-    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -287,12 +270,13 @@ class MainActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         // Filter chip selection
         binding.filterChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            locator.cancel()
             when {
                 checkedIds.contains(R.id.chipHome) -> viewModel.setFilterMode(MainViewModel.FilterMode.HOME)
                 checkedIds.contains(R.id.chipWork) -> viewModel.setFilterMode(MainViewModel.FilterMode.WORK)
                 checkedIds.contains(R.id.chipNearby) -> {
                     viewModel.setFilterMode(MainViewModel.FilterMode.NEARBY)
-                    fetchNearbyStopsWithLocation()
+                    locator.request()
                 }
                 else -> viewModel.setFilterMode(MainViewModel.FilterMode.ALL)
             }
@@ -322,7 +306,7 @@ class MainActivity : AppCompatActivity() {
         // Empty state action button
         binding.emptyStateAddBtn.setOnClickListener {
             when (viewModel.currentFilter.value ?: MainViewModel.FilterMode.ALL) {
-                MainViewModel.FilterMode.NEARBY -> fetchNearbyStopsWithLocation()
+                MainViewModel.FilterMode.NEARBY -> locator.request()
                 MainViewModel.FilterMode.HOME -> startActivity(
                     Intent(this, AddStopActivity::class.java).putExtra(AddStopActivity.EXTRA_PRESELECT_HOME, true)
                 )
@@ -341,79 +325,6 @@ class MainActivity : AppCompatActivity() {
         // More options / Update menu
         binding.menuBtn.setOnClickListener { view ->
             showOptionsMenu(view)
-        }
-    }
-
-    private fun cancelActiveLocationRequest() {
-        locationCancellationSignal?.cancel()
-        locationCancellationSignal = null
-        val listener = activeLocationListener
-        if (listener != null) {
-            val locationManager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-            locationManager?.removeUpdates(listener)
-            activeLocationListener = null
-        }
-    }
-
-    private fun fetchNearbyStopsWithLocation() {
-        val locationManager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
-            ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            locationPermissionLauncher.launch(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-            )
-            return
-        }
-
-        val location = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            ?: locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            ?: locationManager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
-
-        if (location != null) {
-            viewModel.searchNearbyStops(location.latitude, location.longitude)
-            return
-        }
-
-        val isGps = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-        val isNet = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-        if (!isGps && !isNet) {
-            Snackbar.make(binding.root, "Please enable Location in system settings", Snackbar.LENGTH_LONG).show()
-            return
-        }
-        val provider = if (isGps) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
-
-        cancelActiveLocationRequest()
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val signal = CancellationSignal()
-                locationCancellationSignal = signal
-                locationManager.getCurrentLocation(
-                    provider,
-                    signal,
-                    ContextCompat.getMainExecutor(this)
-                ) { loc ->
-                    locationCancellationSignal = null
-                    if (loc != null) {
-                        viewModel.searchNearbyStops(loc.latitude, loc.longitude)
-                    } else if (!isFinishing && !isDestroyed) {
-                        Snackbar.make(binding.root, "Unable to acquire current location", Snackbar.LENGTH_SHORT).show()
-                    }
-                }
-            } else {
-                val listener = object : LocationListener {
-                    override fun onLocationChanged(loc: Location) {
-                        cancelActiveLocationRequest()
-                        viewModel.searchNearbyStops(loc.latitude, loc.longitude)
-                    }
-                    @Deprecated("Deprecated in Java")
-                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-                }
-                activeLocationListener = listener
-                @Suppress("DEPRECATION")
-                locationManager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
-            }
-        } catch (_: Exception) {
-            Snackbar.make(binding.root, "Unable to acquire current location", Snackbar.LENGTH_SHORT).show()
         }
     }
 
@@ -601,11 +512,6 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         viewModel.stopAutoRefresh()
-        cancelActiveLocationRequest()
-    }
-
-    override fun onDestroy() {
-        cancelActiveLocationRequest()
-        super.onDestroy()
+        locator.cancel()
     }
 }

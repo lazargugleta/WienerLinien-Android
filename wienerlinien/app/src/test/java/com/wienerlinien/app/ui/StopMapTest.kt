@@ -19,6 +19,14 @@ class StopMapTest {
         assertThat(nextDepartures(items)).containsExactly(opposite, tram, bus).inOrder()
     }
 
+    @Test fun onlyRecentLocationFixesCanSetTheInitialCenter() {
+        val now = 100_000_000_000L
+        assertThat(isRecentFix(now, now)).isTrue()
+        assertThat(isRecentFix(now, now - 60_000_000_000L)).isTrue()
+        assertThat(isRecentFix(now, now - 60_000_000_001L)).isFalse()
+        assertThat(isRecentFix(now, now + 1)).isFalse()
+    }
+
     @Test fun smallMovementsDoNotSwitchBetweenAdjacentStops() {
         assertThat(keepFocus(24f * 24, 20f * 20, 1f)).isTrue()
         assertThat(keepFocus(25f * 25, 20f * 20, 1f)).isFalse()
