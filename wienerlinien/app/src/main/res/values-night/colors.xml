@@ -8,7 +8,7 @@
     <!-- Text hierarchy -->
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#A1A1A6</color>
-    <color name="text_tertiary">#636366</color>
+    <color name="text_tertiary">#99999F</color>
 
     <!-- Accent: Wiener Linien signature red (DayNight tuned) -->
     <color name="accent">#FF5449</color>

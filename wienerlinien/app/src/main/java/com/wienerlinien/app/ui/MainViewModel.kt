@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
+import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.model.*
 import com.wienerlinien.app.util.StopSearchUtil
 import com.wienerlinien.app.widget.DepartureWidgetProvider
@@ -13,8 +14,7 @@ import kotlinx.coroutines.*
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val db = AppDatabase.getDatabase(application)
-    private val repository = DepartureRepository(db)
+    private val repository = application.departureRepository
 
     val savedStops: LiveData<List<SavedStop>> = repository.savedStops.asLiveData()
 
@@ -49,7 +49,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val result = repository.fetchDisruptions()
             result.onSuccess { items ->
-                _disruptions.postValue(items)
+                _disruptions.value = items
             }
         }
     }
@@ -77,23 +77,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun searchNearbyStops(lat: Double, lon: Double) {
         viewModelScope.launch {
-            _isLoading.postValue(true)
+            _isLoading.value = true
             try {
                 // Keep displayed nearby list aligned with fetched RBLs so no card stays blank
                 val nearby = StopSearchUtil.findNearbyStops(lat, lon, limit = 10)
-                _nearbyStops.postValue(nearby)
-                if (nearby.isNotEmpty()) {
-                    val rbls = nearby.map { it.stop.rblNumber }.distinct()
-                    val result = repository.fetchDepartures(rbls, forceRefresh = false)
-                    result.onSuccess { allItems ->
-                        val currentMap = _departures.value?.toMutableMap() ?: mutableMapOf()
-                        currentMap.putAll(allItems.groupBy { it.rbl })
-                        _departures.postValue(currentMap)
-                        _lastUpdated.postValue(System.currentTimeMillis())
-                    }
-                }
+                _nearbyStops.value = nearby
+                fetchDepartures()
             } finally {
-                _isLoading.postValue(false)
+                _isLoading.value = false
             }
         }
     }
@@ -138,38 +129,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val rblNumbers = (stops.map { it.rblNumber } + nearbyRbls).distinct()
 
         if (rblNumbers.isEmpty()) {
-            _departures.postValue(emptyMap())
+            _departures.value = emptyMap()
+            _isLoading.value = false
+            _error.value = null
+            _lastUpdated.value = 0
             return
         }
 
-        _isLoading.postValue(true)
-        _error.postValue(null)
+        _isLoading.value = true
+        _error.value = null
 
         try {
             val result = repository.fetchDepartures(rblNumbers, forceRefresh = forceRefresh)
             result.onSuccess { allItems ->
-                val merged = (_departures.value ?: emptyMap()).toMutableMap()
-                val grouped = allItems.groupBy { it.rbl }
-                for (rbl in rblNumbers) {
-                    merged[rbl] = grouped[rbl] ?: emptyList()
-                }
-                _departures.postValue(merged)
-
+                _departures.value = allItems.groupBy { it.rbl }
                 val isOffline = allItems.any { it.isCached }
                 if (isOffline) {
-                    _error.postValue("Offline. Showing cached departures.")
-                    val lastUpdatedMillis = allItems.map { it.cachedAtMillis }.maxOrNull() ?: System.currentTimeMillis()
-                    _lastUpdated.postValue(lastUpdatedMillis)
+                    _error.value = "Offline. Showing cached departures."
+                    val lastUpdatedMillis = allItems.maxOfOrNull { it.cachedAtMillis } ?: System.currentTimeMillis()
+                    _lastUpdated.value = lastUpdatedMillis
                 } else {
-                    _error.postValue(null)
-                    _lastUpdated.postValue(System.currentTimeMillis())
+                    _error.value = null
+                    _lastUpdated.value = System.currentTimeMillis()
                 }
             }
-            result.onFailure { e ->
-                _error.postValue(e.message ?: "Failed to load departures")
+            result.onFailure {
+                _departures.value = emptyMap()
+                _lastUpdated.value = 0
+                _error.value = "Departures unavailable. Check your connection and retry."
             }
         } finally {
-            _isLoading.postValue(false)
+            _isLoading.value = false
         }
     }
 

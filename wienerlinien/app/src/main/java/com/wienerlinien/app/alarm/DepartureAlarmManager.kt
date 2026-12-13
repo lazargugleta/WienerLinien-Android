@@ -8,6 +8,8 @@ import android.os.Build
 
 object DepartureAlarmManager {
 
+    internal fun reminderOptions(countdown: Int) = listOf(1, 3, 5, 10).filter { it < countdown }
+
     internal fun computeLeadAndDelayMinutes(countdownMinutes: Int, minutesBefore: Int): Pair<Int, Int> {
         val safeCountdown = maxOf(1, countdownMinutes)
         val leadTime = minOf(maxOf(1, minutesBefore), maxOf(1, safeCountdown - 1))
@@ -35,7 +37,7 @@ object DepartureAlarmManager {
             putExtra(DepartureAlarmReceiver.EXTRA_MINUTES, leadTime)
         }
 
-        val requestCode = lineName.hashCode() xor stopName.hashCode() xor countdownMinutes
+        val requestCode = java.util.Objects.hash(lineName, destination, stopName, countdownMinutes)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,
