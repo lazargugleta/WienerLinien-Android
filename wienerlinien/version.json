@@ -1,8 +1,8 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/latest/download/app-release.apk",
-  "changelog": "• Home screen widget refresh can no longer be triggered by other apps",
-  "releaseDate": "2026-12-10",
+  "changelog": "• Tap Map to explore Vienna stops and see next departures.\n• Filter by line and save a platform by destination.",
+  "releaseDate": "2026-12-13",
   "isMandatory": false
 }
