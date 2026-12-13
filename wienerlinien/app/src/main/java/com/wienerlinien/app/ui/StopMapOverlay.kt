@@ -31,6 +31,11 @@ internal class StopMapOverlay(
     var selected: Station? = null
     var location: GeoPoint? = null
     val hovered = MutableStateFlow<Station?>(null)
+    var previewEnabled = true
+        set(value) {
+            field = value
+            if (!value) hovered.value = null
+        }
     private var lastFrame = 0L
     private val point = Point()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -47,6 +52,7 @@ internal class StopMapOverlay(
         val step = (now - lastFrame).coerceIn(0L, 32L) / 160f
         lastFrame = now
         val current = hovered.value
+        val findNearest = previewEnabled && selected == null && zoom >= 13
         var nearest: Station? = null
         var best = Float.POSITIVE_INFINITY
         var currentDistance = Float.POSITIVE_INFINITY
@@ -71,7 +77,7 @@ internal class StopMapOverlay(
                 continue
             }
             projection.toPixels(station.center, point)
-            if (selected == null && zoom >= 13) {
+            if (findNearest) {
                 val dx = point.x - map.width / 2f
                 val dy = point.y - map.height / 2f
                 val distance = dx * dx + dy * dy

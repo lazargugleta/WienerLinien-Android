@@ -6,7 +6,12 @@
     <string name="location_unavailable">Could not get your location. Please try again.</string>
     <string name="location_outside">Your location is outside the Vienna map</string>
     <string name="locate_me">Center map on my location</string>
+    <string name="map_search">Search stops</string>
+    <string name="map_preview">Preview</string>
+    <string name="map_pan_preview">Pan preview</string>
     <string name="map_hint">Pan to preview · Tap a stop for details</string>
+    <string name="map_hint_tap">Tap a stop for details</string>
+    <string name="map_no_stops">No stops available</string>
     <string name="map_preview_empty">No upcoming departures</string>
     <string name="map_preview_unavailable">Departures unavailable</string>
     <string name="app_name">Wiener Linien</string>
