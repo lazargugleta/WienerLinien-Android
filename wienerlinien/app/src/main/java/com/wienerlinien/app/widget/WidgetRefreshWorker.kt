@@ -4,8 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import androidx.work.*
-import com.wienerlinien.app.model.AppDatabase
-import com.wienerlinien.app.model.DepartureRepository
+import com.wienerlinien.app.departureRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -30,8 +29,7 @@ class WidgetRefreshWorker(
             )
 
             if (specificId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                val db = AppDatabase.getDatabase(applicationContext)
-                val repo = DepartureRepository(db)
+                val repo = applicationContext.departureRepository
                 DepartureWidgetProvider.updateSingleWidget(applicationContext, manager, specificId, repo, forceRefresh = true)
             } else {
                 val ids = manager.getAppWidgetIds(

@@ -530,4 +530,63 @@ class DepartureRepositoryTest {
         assertThat(result.isSuccess).isTrue()
         assertThat(result.getOrThrow()).containsExactly(item)
     }
+
+    @Test
+    fun offlineDropsExpiredTripsButKeepsDueAndUpcomingTrips() = runTest {
+        val ids = listOf(4116)
+        whenever(mockApi.getMonitor(eq(ids), any())).thenThrow(RuntimeException("Offline"))
+        val cached = CachedDeparture(rblNumber = 4116, lineName = "U1", destination = "Oberlaa",
+            countdown = 2, cachedAtTimestamp = System.currentTimeMillis() - 125_000L)
+        whenever(mockCachedDepartureDao.getDeparturesForRbls(ids)).thenReturn(
+            listOf(cached.copy(countdown = 1), cached, cached.copy(countdown = 4))
+        )
+        val items = repository.fetchDepartures(ids).getOrThrow()
+        assertThat(items.map { it.countdown }).containsExactly(0, 2).inOrder()
+        assertThat(items.all { it.isCached && !it.isRealtime }).isTrue()
+    }
+
+    @Test
+    fun apiErrorAfterSuccessDoesNotReplayOldLiveRows() = runTest {
+        val ids = listOf(4116)
+        whenever(mockApi.getMonitor(eq(ids), any()))
+            .thenReturn(Response.success(createMockMonitorResponse()))
+            .thenReturn(Response.error(503, "Unavailable".toResponseBody()))
+        val cached = CachedDeparture(rblNumber = 4116, lineName = "U1", destination = "Oberlaa",
+            countdown = 3, cachedAtTimestamp = System.currentTimeMillis() - 125_000L)
+        whenever(mockCachedDepartureDao.getDeparturesForRbls(ids)).thenReturn(listOf(cached))
+        repository.fetchDepartures(ids).getOrThrow()
+        val item = repository.fetchDepartures(ids, forceRefresh = true).getOrThrow().single()
+        assertThat(item.countdown).isEqualTo(1)
+        assertThat(item.isCached).isTrue()
+        assertThat(item.isRealtime).isFalse()
+    }
+
+    @Test
+    fun emptyMonitorReplacesPreviousTripsAndIsThrottled() = runTest {
+        val ids = listOf(4116)
+        val empty = createMockMonitorResponse().copy(data = MonitorData(emptyList()))
+        whenever(mockApi.getMonitor(eq(ids), any())).thenReturn(Response.success(empty))
+        repeat(2) { assertThat(repository.fetchDepartures(ids).getOrThrow()).isEmpty() }
+        verify(mockApi).getMonitor(eq(ids), any())
+        verify(mockCachedDepartureDao).replaceDeparturesForRbls(ids, emptyList())
+    }
+
+    @Test
+    fun alreadyDepartedTripsAreNotCachedOrDisplayed() = runTest {
+        val ids = listOf(4116)
+        whenever(mockApi.getMonitor(eq(ids), any()))
+            .thenReturn(Response.success(createMockMonitorResponse(countdown = -1)))
+        assertThat(repository.fetchDepartures(ids).getOrThrow()).isEmpty()
+        verify(mockCachedDepartureDao).replaceDeparturesForRbls(ids, emptyList())
+    }
+
+    @Test
+    fun widgetCanReuseOnePlatformFromALargerScreenRequest() = runTest {
+        val batch = listOf(4116, 4120)
+        whenever(mockApi.getMonitor(eq(batch), any())).thenReturn(Response.success(createMockMonitorResponse()))
+        val live = repository.fetchDepartures(batch).getOrThrow()
+        assertThat(repository.fetchDepartures(listOf(4116)).getOrThrow()).isEqualTo(live)
+        assertThat(repository.fetchDepartures(listOf(4120)).getOrThrow()).isEmpty()
+        verify(mockApi, times(1)).getMonitor(any(), any())
+    }
 }

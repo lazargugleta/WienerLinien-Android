@@ -16,9 +16,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.wienerlinien.app.R
 import com.wienerlinien.app.databinding.ActivityWidgetConfigureBinding
-import com.wienerlinien.app.model.AppDatabase
-import com.wienerlinien.app.model.DepartureRepository
-import com.wienerlinien.app.ui.DepartureRowView
+import com.wienerlinien.app.departureRepository
+import com.wienerlinien.app.ui.loadDepartures
 import com.wienerlinien.app.ui.StopSearchAdapter
 import com.wienerlinien.app.ui.VehicleBadgeHelper
 import com.wienerlinien.app.util.StopSearchUtil
@@ -36,9 +35,7 @@ class WidgetConfigureActivity : AppCompatActivity() {
     private var previewJob: Job? = null
     private var isUpdatingFromSelection = false
 
-    private val repository by lazy {
-        DepartureRepository(AppDatabase.getDatabase(this))
-    }
+    private val repository get() = departureRepository
 
     private lateinit var searchAdapter: StopSearchAdapter
     private lateinit var savedStopsAdapter: SavedStopsAdapter
@@ -163,6 +160,7 @@ class WidgetConfigureActivity : AppCompatActivity() {
     }
 
     private fun onStopPicked(rbl: Int, name: String, platform: String?, servedLines: String?, lineFilter: String?, customLabel: String? = null) {
+        searchJob?.cancel()
         isUpdatingFromSelection = true
         pendingRbl = rbl
         pendingName = name
@@ -190,7 +188,8 @@ class WidgetConfigureActivity : AppCompatActivity() {
 
         val linesList = servedLines?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
         renderLineChips(linesList, lineFilter)
-        loadLivePreview(rbl)
+        previewJob?.cancel()
+        previewJob = lifecycleScope.launch { binding.preview.loadDepartures(repository, rbl) }
 
         isUpdatingFromSelection = false
     }
@@ -280,40 +279,6 @@ class WidgetConfigureActivity : AppCompatActivity() {
                 }
             }
             container.addView(chip)
-        }
-    }
-
-    private fun loadLivePreview(rbl: Int) {
-        previewJob?.cancel()
-        binding.previewDeparturesContainer.removeAllViews()
-        binding.previewProgress.visibility = View.VISIBLE
-        binding.previewStatus.visibility = View.VISIBLE
-        binding.previewStatus.text = "Checking live departures & destination direction…"
-
-        previewJob = lifecycleScope.launch {
-            try {
-                val result = repository.fetchDepartures(listOf(rbl), forceRefresh = true)
-                binding.previewProgress.visibility = View.GONE
-                val departures = result.getOrNull() ?: emptyList()
-                if (departures.isEmpty()) {
-                    binding.previewStatus.text = "No upcoming departures scheduled at this platform right now"
-                    binding.previewStatus.visibility = View.VISIBLE
-                } else {
-                    binding.previewStatus.visibility = View.GONE
-                    val topDepartures = departures.take(3)
-                    for (dep in topDepartures) {
-                        val row = DepartureRowView(this@WidgetConfigureActivity)
-                        row.bind(dep)
-                        binding.previewDeparturesContainer.addView(row)
-                    }
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                binding.previewProgress.visibility = View.GONE
-                binding.previewStatus.text = "Live preview unavailable offline"
-                binding.previewStatus.visibility = View.VISIBLE
-            }
         }
     }
 

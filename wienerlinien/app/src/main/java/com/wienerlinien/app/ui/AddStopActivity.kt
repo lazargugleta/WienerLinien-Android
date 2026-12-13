@@ -12,16 +12,16 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.wienerlinien.app.R
 import com.wienerlinien.app.databinding.ActivityAddStopBinding
-import com.wienerlinien.app.model.AppDatabase
-import com.wienerlinien.app.model.DepartureRepository
+import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.model.SavedStop
 import com.wienerlinien.app.util.StopSearchUtil
 import com.wienerlinien.app.widget.DepartureWidgetProvider
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 class AddStopActivity : AppCompatActivity() {
 
     companion object {
+        const val EXTRA_LINE = "EXTRA_LINE"
         const val EXTRA_RBL = "EXTRA_RBL"
         const val EXTRA_STOP_ID = "EXTRA_STOP_ID"
         const val EXTRA_PRESELECT_HOME = "EXTRA_PRESELECT_HOME"
@@ -37,9 +38,7 @@ class AddStopActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityAddStopBinding
     private lateinit var searchAdapter: StopSearchAdapter
-    private val repository by lazy {
-        DepartureRepository(AppDatabase.getDatabase(this))
-    }
+    private val repository get() = departureRepository
 
     private var selectedRbl: Int? = null
     private var selectedStopName: String = ""
@@ -64,6 +63,8 @@ class AddStopActivity : AppCompatActivity() {
         setupSearchInput()
         setupLineFilterWatcher()
         setupSaveButton()
+        if (editingStopId != null) binding.saveBtn.text = "Save Changes"
+        if (savedInstanceState?.containsKey("selection") == true) return
 
         if (editingStopId != null) {
             loadStopForEditing(editingStopId!!)
@@ -71,10 +72,33 @@ class AddStopActivity : AppCompatActivity() {
             val rbl = intent.getIntExtra(EXTRA_RBL, -1)
             if (rbl > 0) lifecycleScope.launch {
                 val stop = StopSearchUtil.allStops().find { it.rblNumber == rbl } ?: return@launch
-                onStopPicked(rbl, stop.stopName, null, null, stop.platform, stop.lines)
+                onStopPicked(rbl, stop.stopName, intent.getStringExtra(EXTRA_LINE), null, stop.platform, stop.lines)
             }
             binding.chipHomeProfile.isChecked = intent.getBooleanExtra(EXTRA_PRESELECT_HOME, false)
             binding.chipWorkProfile.isChecked = intent.getBooleanExtra(EXTRA_PRESELECT_WORK, false)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (editingStopId != null && editingStopAddedAt == null) return
+        outState.putInt("selection", selectedRbl ?: 0)
+        outState.putString("name", selectedStopName)
+        outState.putString("platform", selectedPlatform)
+        outState.putString("lines", selectedServedLines)
+        outState.putInt("order", editingStopSortOrder)
+        editingStopAddedAt?.let { outState.putLong("addedAt", it) }
+    }
+
+    override fun onRestoreInstanceState(state: Bundle) {
+        super.onRestoreInstanceState(state)
+        if (!state.containsKey("selection")) return
+        editingStopSortOrder = state.getInt("order")
+        editingStopAddedAt = state.getLong("addedAt").takeIf { it > 0 }
+        val rbl = state.getInt("selection")
+        if (rbl > 0) {
+            onStopPicked(rbl, state.getString("name").orEmpty(), binding.lineNameInput.text?.toString(),
+                null, state.getString("platform"), state.getString("lines"))
         }
     }
 
@@ -103,12 +127,13 @@ class AddStopActivity : AppCompatActivity() {
 
             binding.chipHomeProfile.isChecked = stop.isHome
             binding.chipWorkProfile.isChecked = stop.isWork
-
-            binding.saveBtn.text = "Save Changes"
         }
     }
 
     private fun onStopPicked(rbl: Int, name: String, line: String?, label: String?, platform: String?, servedLines: String? = null) {
+        searchJob?.cancel()
+        binding.searchProgress.visibility = View.GONE
+        binding.noResultsText.visibility = View.GONE
         isUpdatingFromSelection = true
         selectedRbl = rbl
         selectedStopName = name
@@ -134,12 +159,13 @@ class AddStopActivity : AppCompatActivity() {
         binding.searchResultsList.visibility = View.GONE
         binding.saveConfig.visibility = View.VISIBLE
 
-        if (line != null) binding.lineNameInput.setText(line)
+        binding.lineNameInput.setText(line.orEmpty())
         if (label != null) binding.customLabelInput.setText(label)
 
         val linesList = servedLines?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
         renderLineChips(linesList, line)
-        loadLivePreview(rbl)
+        previewJob?.cancel()
+        previewJob = lifecycleScope.launch { binding.preview.loadDepartures(repository, rbl) }
 
         isUpdatingFromSelection = false
     }
@@ -232,40 +258,6 @@ class AddStopActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadLivePreview(rbl: Int) {
-        previewJob?.cancel()
-        binding.previewDeparturesContainer.removeAllViews()
-        binding.previewProgress.visibility = View.VISIBLE
-        binding.previewStatus.visibility = View.VISIBLE
-        binding.previewStatus.text = "Checking live departures & destination direction…"
-
-        previewJob = lifecycleScope.launch {
-            try {
-                val result = repository.fetchDepartures(listOf(rbl), forceRefresh = true)
-                binding.previewProgress.visibility = View.GONE
-                val departures = result.getOrNull() ?: emptyList()
-                if (departures.isEmpty()) {
-                    binding.previewStatus.text = "No upcoming departures scheduled at this platform right now"
-                    binding.previewStatus.visibility = View.VISIBLE
-                } else {
-                    binding.previewStatus.visibility = View.GONE
-                    val topDepartures = departures.take(3)
-                    for (dep in topDepartures) {
-                        val row = DepartureRowView(this@AddStopActivity)
-                        row.bind(dep)
-                        binding.previewDeparturesContainer.addView(row)
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                binding.previewProgress.visibility = View.GONE
-                binding.previewStatus.text = "Live preview unavailable offline"
-                binding.previewStatus.visibility = View.VISIBLE
-            }
-        }
-    }
-
     private fun setupLineFilterWatcher() {
         binding.lineNameInput.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
@@ -281,7 +273,8 @@ class AddStopActivity : AppCompatActivity() {
 
     private fun setupSearchResults() {
         searchAdapter = StopSearchAdapter { result ->
-            // User selected a stop from search results
+            binding.searchInput.clearFocus()
+            WindowInsetsControllerCompat(window, binding.root).hide(WindowInsetsCompat.Type.ime())
             onStopPicked(result.rblNumber, result.stopName, null, null, result.platform, result.lines)
         }
 
@@ -298,24 +291,18 @@ class AddStopActivity : AppCompatActivity() {
 
                 val query = s?.toString() ?: return
                 searchJob?.cancel()
+                binding.searchProgress.visibility = View.GONE
+                binding.searchResultsList.visibility = View.GONE
+                binding.noResultsText.visibility = View.GONE
+                if (query.trim().length < 2) return
                 searchJob = lifecycleScope.launch {
-                    delay(250) // Debounce
-                    if (query.length >= 2) {
-                        binding.searchProgress.visibility = View.VISIBLE
-                        val results = StopSearchUtil.searchStops(query)
-                        binding.searchProgress.visibility = View.GONE
-                        searchAdapter.submitList(results)
-                        binding.searchResultsList.visibility =
-                            if (results.isEmpty()) View.GONE else View.VISIBLE
-                        if (results.isEmpty() && query.isNotBlank()) {
-                            binding.noResultsText.visibility = View.VISIBLE
-                        } else {
-                            binding.noResultsText.visibility = View.GONE
-                        }
-                    } else {
-                        binding.searchResultsList.visibility = View.GONE
-                        binding.noResultsText.visibility = View.GONE
-                    }
+                    delay(250)
+                    binding.searchProgress.visibility = View.VISIBLE
+                    val results = StopSearchUtil.searchStops(query)
+                    binding.searchProgress.visibility = View.GONE
+                    searchAdapter.submitList(results)
+                    binding.searchResultsList.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
+                    binding.noResultsText.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
                 }
             }
 
@@ -357,37 +344,38 @@ class AddStopActivity : AppCompatActivity() {
             val isHome = binding.chipHomeProfile.isChecked
             val isWork = binding.chipWorkProfile.isChecked
 
+            val stop = SavedStop(
+                id = editingStopId ?: 0,
+                rblNumber = rbl,
+                stopName = selectedStopName,
+                lineName = lineName,
+                lineType = null,  // Detected dynamically from API
+                direction = selectedPlatform,
+                platformLines = selectedServedLines,
+                customLabel = customLabel,
+                maxDepartures = maxDeps,
+                sortOrder = editingStopSortOrder,
+                isHome = isHome,
+                isWork = isWork,
+                addedAt = editingStopAddedAt ?: System.currentTimeMillis()
+            )
+
+            binding.saveBtn.isEnabled = false
             lifecycleScope.launch {
-                val sortOrder = if (editingStopId != null) {
-                    editingStopSortOrder
-                } else {
-                    val existing = repository.getAllStopsOnce()
-                    (existing.maxOfOrNull { it.sortOrder } ?: -1) + 1
+                try {
+                    if (editingStopId != null) {
+                        repository.updateStop(stop)
+                    } else {
+                        val next = (repository.getAllStopsOnce().maxOfOrNull { it.sortOrder } ?: -1) + 1
+                        repository.saveStop(stop.copy(sortOrder = next))
+                    }
+                } catch (e: android.database.sqlite.SQLiteException) {
+                    binding.saveBtn.isEnabled = true
+                    Toast.makeText(this@AddStopActivity, "Could not save stop. Please retry.", Toast.LENGTH_LONG).show()
+                    return@launch
                 }
-
-                val stop = SavedStop(
-                    id = editingStopId ?: 0,
-                    rblNumber = rbl,
-                    stopName = selectedStopName,
-                    lineName = lineName,
-                    lineType = null,  // Detected dynamically from API
-                    direction = selectedPlatform,
-                    platformLines = selectedServedLines,
-                    customLabel = customLabel,
-                    maxDepartures = maxDeps,
-                    sortOrder = sortOrder,
-                    isHome = isHome,
-                    isWork = isWork,
-                    addedAt = editingStopAddedAt ?: System.currentTimeMillis()
-                )
-
-                if (editingStopId != null) {
-                    repository.updateStop(stop)
-                    Toast.makeText(this@AddStopActivity, "Stop updated!", Toast.LENGTH_SHORT).show()
-                } else {
-                    repository.saveStop(stop)
-                    Toast.makeText(this@AddStopActivity, "Stop added!", Toast.LENGTH_SHORT).show()
-                }
+                val message = if (editingStopId != null) "Stop updated!" else "Stop added!"
+                Toast.makeText(this@AddStopActivity, message, Toast.LENGTH_SHORT).show()
                 DepartureWidgetProvider.updateAllWidgets(this@AddStopActivity, forceRefresh = false)
                 finish()
             }

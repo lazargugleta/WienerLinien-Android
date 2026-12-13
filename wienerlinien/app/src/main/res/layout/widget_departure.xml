@@ -19,6 +19,7 @@
         <!-- Title / stop name -->
         <TextView
             android:id="@+id/widgetTitle"
+            android:text="@string/app_name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -73,6 +74,7 @@
     <!-- Status text (loading / error / no departures) -->
     <TextView
         android:id="@+id/widgetStatus"
+        android:text="@string/widget_setup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textSize="13sp"

@@ -6,8 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import com.wienerlinien.app.model.AppDatabase
-import com.wienerlinien.app.model.DepartureRepository
+import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.ui.CountdownFormatter
 import com.wienerlinien.app.ui.MainActivity
 import kotlinx.coroutines.CancellationException
@@ -30,8 +29,7 @@ class WienerLinienTileService : TileService() {
         updateJob?.cancel()
         updateJob = scope.launch {
             try {
-                val db = AppDatabase.getDatabase(applicationContext)
-                val repo = DepartureRepository(db)
+                val repo = applicationContext.departureRepository
                 val stops = repo.getAllStopsOnce()
 
                 if (stops.isEmpty()) {

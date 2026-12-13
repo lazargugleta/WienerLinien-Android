@@ -12,7 +12,7 @@ import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import com.wienerlinien.app.R
-import com.wienerlinien.app.model.AppDatabase
+import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.model.DepartureItem
 import com.wienerlinien.app.model.DepartureRepository
 import com.wienerlinien.app.ui.CountdownFormatter
@@ -67,8 +67,7 @@ class DepartureWidgetProvider : AppWidgetProvider() {
             widgetIds: IntArray,
             forceRefresh: Boolean = false
         ) {
-            val db = AppDatabase.getDatabase(context)
-            val repo = DepartureRepository(db)
+            val repo = context.departureRepository
 
             for (widgetId in widgetIds) {
                 updateSingleWidget(context, appWidgetManager, widgetId, repo, forceRefresh)
@@ -262,7 +261,7 @@ class DepartureWidgetProvider : AppWidgetProvider() {
         fun buildNoConfigView(context: Context, widgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_departure)
             views.setInt(R.id.widgetRefreshBtn, "setColorFilter", 0xAAFFFFFF.toInt())
-            views.setTextViewText(R.id.widgetStatus, "Tap to configure stops")
+            views.setTextViewText(R.id.widgetStatus, context.getString(R.string.widget_setup))
             views.setTextColor(R.id.widgetStatus, Color.parseColor("#99FFFFFF"))
             views.setViewVisibility(R.id.widgetStatus, View.VISIBLE)
             hideAllRows(views)
@@ -302,9 +301,9 @@ class DepartureWidgetProvider : AppWidgetProvider() {
             }
             views.setTextViewText(R.id.widgetTitle, label)
 
-            // Current time / updated time
-            val currentTime = CountdownFormatter.formatUpdatedTime(System.currentTimeMillis())
-            views.setTextViewText(R.id.widgetUpdatedTime, currentTime)
+            val updated = departures.maxOfOrNull { it.cachedAtMillis } ?: System.currentTimeMillis()
+            val time = CountdownFormatter.formatUpdatedTime(updated)
+            views.setTextViewText(R.id.widgetUpdatedTime, if (isOffline) "Cached · $time" else time)
 
             // Status message / offline warning banner
             if (statusMessage != null) {
@@ -456,8 +455,7 @@ class DepartureWidgetProvider : AppWidgetProvider() {
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        val db = AppDatabase.getDatabase(context.applicationContext)
-                        val repo = DepartureRepository(db)
+                        val repo = context.applicationContext.departureRepository
                         updateSingleWidget(context.applicationContext, manager, widgetId, repo, forceRefresh = true)
                     } catch (e: Throwable) {
                         Log.e("DepartureWidgetProvider", "Widget refresh error: ${e.message}", e)
@@ -479,8 +477,7 @@ class DepartureWidgetProvider : AppWidgetProvider() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val db = AppDatabase.getDatabase(context.applicationContext)
-                val repo = DepartureRepository(db)
+                val repo = context.applicationContext.departureRepository
                 updateSingleWidget(context.applicationContext, appWidgetManager, appWidgetId, repo, forceRefresh = false)
             } catch (e: Throwable) {
                 Log.e("DepartureWidgetProvider", "onOptionsChanged error: ${e.message}", e)

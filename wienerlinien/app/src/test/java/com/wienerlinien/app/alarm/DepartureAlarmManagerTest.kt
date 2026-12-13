@@ -6,6 +6,14 @@ import org.junit.Test
 class DepartureAlarmManagerTest {
 
     @Test
+    fun onlyOffersRemindersThatAreStillInTheFuture() {
+        assertThat(DepartureAlarmManager.reminderOptions(1)).isEmpty()
+        assertThat(DepartureAlarmManager.reminderOptions(2)).containsExactly(1)
+        assertThat(DepartureAlarmManager.reminderOptions(5)).containsExactly(1, 3).inOrder()
+        assertThat(DepartureAlarmManager.reminderOptions(11)).containsExactly(1, 3, 5, 10).inOrder()
+    }
+
+    @Test
     fun computeLeadAndDelayMinutes_normalCase_subtractsLeadTime() {
         val (lead, delay) = DepartureAlarmManager.computeLeadAndDelayMinutes(countdownMinutes = 10, minutesBefore = 3)
         assertThat(lead).isEqualTo(3)

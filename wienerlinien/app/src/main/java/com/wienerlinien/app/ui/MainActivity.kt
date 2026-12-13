@@ -211,6 +211,8 @@ class MainActivity : AppCompatActivity() {
                 val time = CountdownFormatter.formatUpdatedTime(timestamp)
                 binding.lastUpdatedText.text = "Updated $time"
                 binding.lastUpdatedText.visibility = View.VISIBLE
+            } else {
+                binding.lastUpdatedText.visibility = View.GONE
             }
         }
     }
@@ -469,23 +471,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val options = mutableListOf<Pair<String, Int>>()
-        if (dep.countdown > 1) options.add("1 min before departure" to 1)
-        if (dep.countdown > 3) options.add("3 min before departure" to 3)
-        if (dep.countdown > 5) options.add("5 min before departure" to 5)
-        if (dep.countdown > 10) options.add("10 min before departure" to 10)
+        val options = DepartureAlarmManager.reminderOptions(dep.countdown)
+        val labels = options.map { "$it min before departure" }.toTypedArray()
+        val time = CountdownFormatter.formatClockTime(dep.departureTimeReal, dep.departureTimePlanned, dep.countdown)
 
-        if (options.isEmpty()) {
-            options.add("1 min before departure" to 1)
-        }
-
-        val labels = options.map { it.first }.toTypedArray()
-
+        // AlertDialog replaces its option list when setMessage is used.
         MaterialAlertDialogBuilder(this)
-            .setTitle("Set Departure Alarm")
-            .setMessage("${dep.lineName} → ${dep.towards}\nDeparts in ${dep.countdown} min from ${stop.stopName}")
+            .setTitle("Reminder · $time\n${dep.lineName} → ${dep.towards}")
             .setItems(labels) { _, which ->
-                val minutesBefore = options[which].second
+                val minutesBefore = options[which]
                 val scheduled = DepartureAlarmManager.scheduleDepartureReminder(
                     context = this,
                     lineName = dep.lineName,

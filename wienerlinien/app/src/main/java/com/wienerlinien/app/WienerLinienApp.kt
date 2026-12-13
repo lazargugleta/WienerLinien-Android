@@ -1,6 +1,7 @@
 package com.wienerlinien.app
 
 import android.app.Application
+import android.content.Context
 import com.wienerlinien.app.model.AppDatabase
 import com.wienerlinien.app.model.DepartureRepository
 import com.wienerlinien.app.util.StopSearchUtil
@@ -11,6 +12,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class WienerLinienApp : Application() {
+
+    internal val repository by lazy { DepartureRepository(AppDatabase.getDatabase(this)) }
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -26,7 +29,7 @@ class WienerLinienApp : Application() {
                 // Ignore initialization failures in background
             }
             try {
-                DepartureRepository(AppDatabase.getDatabase(this@WienerLinienApp)).pruneStaleCache()
+                repository.pruneStaleCache()
             } catch (_: Exception) {
                 // Ignore cache pruning failures
             }
@@ -37,3 +40,6 @@ class WienerLinienApp : Application() {
         WidgetRefreshWorker.schedule(this)
     }
 }
+
+internal val Context.departureRepository: DepartureRepository
+    get() = (applicationContext as WienerLinienApp).repository

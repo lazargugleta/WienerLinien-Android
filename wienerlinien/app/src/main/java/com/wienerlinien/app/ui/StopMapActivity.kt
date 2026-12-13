@@ -13,9 +13,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.wienerlinien.app.databinding.ActivityStopMapBinding
-import com.wienerlinien.app.model.AppDatabase
+import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.model.DepartureItem
-import com.wienerlinien.app.model.DepartureRepository
 import com.wienerlinien.app.util.StopSearchUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +31,7 @@ import java.io.File
 
 class StopMapActivity : AppCompatActivity() {
     private lateinit var binding: ActivityStopMapBinding
-    private val repository by lazy { DepartureRepository(AppDatabase.getDatabase(this)) }
+    private val repository get() = departureRepository
     private val overlay by lazy { StopMapOverlay(resources.displayMetrics.density, ::select) }
     private var departures: Job? = null
     private var filter: String? = null
@@ -164,7 +163,7 @@ class StopMapActivity : AppCompatActivity() {
     }
 
     private fun render(result: Result<List<DepartureItem>>) {
-        val items = nextDepartures(result.getOrNull().orEmpty(), System.currentTimeMillis())
+        val items = nextDepartures(result.getOrNull().orEmpty())
             .filter { filter == null || it.lineName == filter }
         binding.status.text = when {
             result.isFailure -> "Departures unavailable · Retrying in 30 s"
@@ -182,7 +181,9 @@ class StopMapActivity : AppCompatActivity() {
     }
 
     private fun add(rbl: Int) {
-        startActivity(Intent(this, AddStopActivity::class.java).putExtra(AddStopActivity.EXTRA_RBL, rbl))
+        startActivity(Intent(this, AddStopActivity::class.java)
+            .putExtra(AddStopActivity.EXTRA_RBL, rbl)
+            .putExtra(AddStopActivity.EXTRA_LINE, filter))
     }
 
     override fun onResume() {
@@ -201,21 +202,5 @@ class StopMapActivity : AppCompatActivity() {
     }
 }
 
-internal fun nextDepartures(items: List<DepartureItem>, now: Long): List<DepartureItem> =
-    items.mapNotNull { item ->
-        // Room already adjusts minutes. The repository can also return an older in-memory
-        // response on API errors, with the original countdown and live flag intact.
-        val age = now - item.cachedAtMillis
-        when {
-            item.countdown < 0 -> null
-            item.isCached && age >= 60_000 && item.countdown == 0 -> null
-            item.isCached || age < 30_000 -> item
-            else -> {
-                val remaining = item.countdown - (age / 60_000).toInt()
-                if (remaining < 0) null
-                else item.copy(countdown = remaining, isCached = true, isRealtime = false)
-            }
-        }
-    }
-        .sortedBy { it.countdown }
-        .distinctBy { it.lineName to it.towards }
+internal fun nextDepartures(items: List<DepartureItem>): List<DepartureItem> =
+    items.sortedBy { it.countdown }.distinctBy { it.lineName to it.towards }

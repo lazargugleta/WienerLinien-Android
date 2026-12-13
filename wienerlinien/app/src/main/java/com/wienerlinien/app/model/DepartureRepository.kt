@@ -17,9 +17,8 @@ class DepartureRepository(
 
     val savedStops: Flow<List<SavedStop>> = savedStopDao.getAllStops()
 
-    // Instance-level cache of last network fetch timestamps and live departures per RBL
-    private val lastFetchTimestamps = ConcurrentHashMap<Int, Long>()
-    private val liveDeparturesCache = ConcurrentHashMap<Int, List<DepartureItem>>()
+    private data class Snapshot(val timestamp: Long, val items: List<DepartureItem>)
+    private val recent = ConcurrentHashMap<Int, Snapshot>()
 
     /**
      * Fetch departures for one or more RBL numbers.
@@ -39,18 +38,14 @@ class DepartureRepository(
 
         val now = System.currentTimeMillis()
 
-        // Rate-limit guard: if data was fetched very recently (<15s) and forceRefresh is false, reuse live cache
-        if (!forceRefresh && validRbls.isNotEmpty() && validRbls.all { rbl ->
-            val last = lastFetchTimestamps[rbl]
-            last != null && (now - last) < 15_000L
-        }) {
-            val live = validRbls.flatMap { liveDeparturesCache[it] ?: emptyList() }
-            if (live.isNotEmpty()) {
-                return@withContext Result.success(live.sortedBy { it.countdown })
-            }
-            val cached = loadCachedDepartures(validRbls)
-            if (cached.isNotEmpty()) {
-                return@withContext Result.success(cached)
+        // Reuse a complete, recent batch across screens and widgets, including empty platforms.
+        recent.forEach { (id, snapshot) ->
+            if (now - snapshot.timestamp !in 0L until 15_000L) recent.remove(id, snapshot)
+        }
+        if (!forceRefresh) {
+            val snapshots = validRbls.mapNotNull { recent[it] }
+            if (snapshots.size == validRbls.size) {
+                return@withContext Result.success(snapshots.flatMap { it.items }.sortedBy { it.countdown })
             }
         }
 
@@ -79,13 +74,6 @@ class DepartureRepository(
                 }
                 android.util.Log.w("DepartureRepository", "API responded with non-OK status: code=$code, msg=$msg, httpCode=${response.code()}")
 
-                // Attempt live cache fallback before falling back to offline Room cache
-                val live = validRbls.flatMap { liveDeparturesCache[it] ?: emptyList() }
-                if (live.isNotEmpty()) {
-                    return@withContext Result.success(live.sortedBy { it.countdown })
-                }
-
-                // Attempt offline Room cache fallback on API error
                 val cached = loadCachedDepartures(validRbls)
                 if (cached.isNotEmpty()) {
                     return@withContext Result.success(cached)
@@ -96,11 +84,6 @@ class DepartureRepository(
             val monitors = body.data?.monitors ?: emptyList()
             val items = mutableListOf<DepartureItem>()
             val cacheEntities = mutableListOf<CachedDeparture>()
-
-            // Update fetch timestamps and in-memory live cache for queried RBLs
-            for (rbl in validRbls) {
-                lastFetchTimestamps[rbl] = now
-            }
 
             for (monitor in monitors) {
                 val stopTitle = monitor.locationStop?.properties?.title ?: "Unknown Stop"
@@ -115,7 +98,7 @@ class DepartureRepository(
                     val departures = line.departures?.departure ?: emptyList()
 
                     for (dep in departures.take(5)) {
-                        val countdown = dep.departureTime?.countdown ?: continue
+                        val countdown = dep.departureTime?.countdown?.takeIf { it >= 0 } ?: continue
                         val timePlanned = dep.departureTime.timePlanned
                         val timeReal = dep.departureTime.timeReal
                         val vehTowards = dep.vehicle?.towards
@@ -162,14 +145,11 @@ class DepartureRepository(
                 }
             }
 
-            // Persist to Room cache atomically
-            if (cacheEntities.isNotEmpty()) {
-                cachedDepartureDao.replaceDeparturesForRbls(validRbls, cacheEntities)
-            }
-
+            // An empty successful monitor also supersedes any previous departures.
+            cachedDepartureDao.replaceDeparturesForRbls(validRbls, cacheEntities)
             items.sortBy { it.countdown }
             for (rbl in validRbls) {
-                liveDeparturesCache[rbl] = items.filter { it.rbl == rbl }
+                recent[rbl] = Snapshot(now, items.filter { it.rbl == rbl })
             }
             Result.success(items)
 
@@ -192,12 +172,14 @@ class DepartureRepository(
      * Null-safe against unit test mocks.
      */
     private suspend fun loadCachedDepartures(rblNumbers: List<Int>): List<DepartureItem> {
+        rblNumbers.forEach { recent.remove(it) }
         val cachedList = (cachedDepartureDao.getDeparturesForRbls(rblNumbers) as List<CachedDeparture>?) ?: emptyList()
         val now = System.currentTimeMillis()
 
-        return cachedList.map { cached ->
+        return cachedList.mapNotNull { cached ->
             val elapsedMinutes = maxOf(0, ((now - cached.cachedAtTimestamp) / 60_000L).toInt())
-            val adjustedCountdown = maxOf(0, cached.countdown - elapsedMinutes)
+            val adjustedCountdown = cached.countdown - elapsedMinutes
+            if (adjustedCountdown < 0) return@mapNotNull null
 
             DepartureItem(
                 lineName = cached.lineName,
@@ -316,8 +298,7 @@ class DepartureRepository(
         val remaining = (savedStopDao.getAllStopsOnce() as List<SavedStop>?) ?: emptyList()
         if (remaining.none { it.id != stop.id && it.rblNumber == stop.rblNumber }) {
             cachedDepartureDao.deleteForRbl(stop.rblNumber)
-            liveDeparturesCache.remove(stop.rblNumber)
-            lastFetchTimestamps.remove(stop.rblNumber)
+            recent.remove(stop.rblNumber)
         }
     }
 
@@ -329,8 +310,7 @@ class DepartureRepository(
         if (stop != null) {
             if (allStops.none { it.id != id && it.rblNumber == stop.rblNumber }) {
                 cachedDepartureDao.deleteForRbl(stop.rblNumber)
-                liveDeparturesCache.remove(stop.rblNumber)
-                lastFetchTimestamps.remove(stop.rblNumber)
+                recent.remove(stop.rblNumber)
             }
         }
     }
