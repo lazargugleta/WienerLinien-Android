@@ -1,8 +1,8 @@
 {
-  "versionCode": 10,
-  "versionName": "1.6.3",
-  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.6.3/app-release.apk",
-  "changelog": "• Use the Preview switch at the top right of the map to turn automatic departure previews on or off. The app remembers your choice. Tap any stop for full departures.",
-  "releaseDate": "2026-12-13",
+  "versionCode": 11,
+  "versionName": "1.7.0",
+  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.7.0/app-release.apk",
+  "changelog": "• Departure reminders can now speak. Open a reminder and turn on the voice to hear the line and the minutes left. The voice works for U1, U2, U3, U4, U6 and bus 59A. Voice by elevenlabs.io.",
+  "releaseDate": "2026-12-22",
   "isMandatory": false
 }

@@ -22,6 +22,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.wienerlinien.app.BuildConfig
 import com.wienerlinien.app.R
 import com.wienerlinien.app.alarm.DepartureAlarmManager
+import com.wienerlinien.app.alarm.SpokenReminder
 import com.wienerlinien.app.databinding.ActivityMainBinding
 import com.wienerlinien.app.model.DepartureItem
 import com.wienerlinien.app.model.SavedStop
@@ -410,6 +411,16 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton("Cancel", null)
+            .apply {
+                if (options.isNotEmpty() && SpokenReminder.isAvailable(this@MainActivity, dep.lineName, options.last())) {
+                    val enabled = SpokenReminder.isEnabled(this@MainActivity)
+                    setNeutralButton("${SpokenReminder.CREDIT}: ${if (enabled) "on" else "off"}") { _, _ ->
+                        SpokenReminder.setEnabled(this@MainActivity, !enabled)
+                        if (!enabled) SpokenReminder.speak(this@MainActivity, dep.lineName, options.last())
+                        showDepartureReminderDialog(dep, stop)
+                    }
+                }
+            }
             .show()
     }
 

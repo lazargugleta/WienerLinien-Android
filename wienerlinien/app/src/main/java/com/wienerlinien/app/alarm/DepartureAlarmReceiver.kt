@@ -6,6 +6,8 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.wienerlinien.app.R
 import com.wienerlinien.app.ui.MainActivity
@@ -18,6 +20,8 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_DESTINATION = "extra_destination"
         const val EXTRA_STOP = "extra_stop"
         const val EXTRA_MINUTES = "extra_minutes"
+        // The default Android 14 sound ends about 2.8 seconds after notify().
+        private const val NOTIFICATION_SOUND_MILLIS = 3000L
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -55,6 +59,8 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
             "Departs in $minutes min! Time to head out."
         }
 
+        val speaks = SpokenReminder.isEnabled(context) && SpokenReminder.isAvailable(context, line, minutes)
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_subway)
             .setContentTitle(title)
@@ -62,11 +68,20 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setSubText(if (speaks) SpokenReminder.CREDIT else null)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
 
         val notificationId = (System.currentTimeMillis() % 100000).toInt()
         notificationManager.notify(notificationId, notification)
+
+        if (speaks) {
+            // goAsync keeps the process alive until the clips end.
+            val pendingResult = goAsync()
+            Handler(Looper.getMainLooper()).postDelayed({
+                SpokenReminder.speak(context, line, minutes) { pendingResult.finish() }
+            }, NOTIFICATION_SOUND_MILLIS)
+        }
     }
 }
