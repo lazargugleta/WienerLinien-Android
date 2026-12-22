@@ -20,7 +20,8 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_DESTINATION = "extra_destination"
         const val EXTRA_STOP = "extra_stop"
         const val EXTRA_MINUTES = "extra_minutes"
-        private const val NOTIFICATION_SOUND_MILLIS = 1500L
+        // The default Android 14 sound ends about 2.8 seconds after notify().
+        private const val NOTIFICATION_SOUND_MILLIS = 3000L
     }
 
     override fun onReceive(context: Context, intent: Intent) {

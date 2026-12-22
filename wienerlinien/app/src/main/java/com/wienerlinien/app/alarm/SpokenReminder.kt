@@ -16,6 +16,7 @@ object SpokenReminder {
 
     // MediaPlayer stops if it is garbage collected during playback.
     private var player: MediaPlayer? = null
+    private var onDone: (() -> Unit)? = null
 
     internal fun clipNames(line: String, minutes: Int) =
         listOf("line_${line.trim().uppercase()}.mp3", "minutes_$minutes.mp3")
@@ -32,18 +33,27 @@ object SpokenReminder {
     fun speak(context: Context, line: String, minutes: Int, onDone: () -> Unit = {}) {
         player?.release()
         player = null
-        playAll(context, clipNames(line, minutes), onDone)
+        // An interrupted reminder is done too: its broadcast must still finish.
+        finishCurrent()
+        this.onDone = onDone
+        playAll(context, clipNames(line, minutes))
     }
 
-    private fun playAll(context: Context, clips: List<String>, onDone: () -> Unit) {
-        val clip = clips.firstOrNull() ?: return onDone()
+    private fun finishCurrent() {
+        val done = onDone
+        onDone = null
+        done?.invoke()
+    }
+
+    private fun playAll(context: Context, clips: List<String>) {
+        val clip = clips.firstOrNull() ?: return finishCurrent()
         val current = MediaPlayer()
         player = current
 
         fun finish(next: List<String>) {
             current.release()
             if (player === current) player = null
-            playAll(context, next, onDone)
+            playAll(context, next)
         }
 
         try {
