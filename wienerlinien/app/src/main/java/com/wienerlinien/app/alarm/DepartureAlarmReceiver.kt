@@ -59,6 +59,8 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
             "Departs in $minutes min! Time to head out."
         }
 
+        val speaks = SpokenReminder.isEnabled(context) && SpokenReminder.isAvailable(context, line, minutes)
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_subway)
             .setContentTitle(title)
@@ -66,6 +68,7 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setSubText(if (speaks) SpokenReminder.CREDIT else null)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
@@ -73,7 +76,7 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
         val notificationId = (System.currentTimeMillis() % 100000).toInt()
         notificationManager.notify(notificationId, notification)
 
-        if (SpokenReminder.isEnabled(context) && SpokenReminder.isAvailable(context, line, minutes)) {
+        if (speaks) {
             // goAsync keeps the process alive until the clips end.
             val pendingResult = goAsync()
             Handler(Looper.getMainLooper()).postDelayed({

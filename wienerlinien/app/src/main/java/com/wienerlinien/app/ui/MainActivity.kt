@@ -414,12 +414,9 @@ class MainActivity : AppCompatActivity() {
             .apply {
                 if (options.isNotEmpty() && SpokenReminder.isAvailable(this@MainActivity, dep.lineName, options.last())) {
                     val enabled = SpokenReminder.isEnabled(this@MainActivity)
-                    setNeutralButton(if (enabled) "Voice: on" else "Voice: off") { _, _ ->
+                    setNeutralButton("${SpokenReminder.CREDIT}: ${if (enabled) "on" else "off"}") { _, _ ->
                         SpokenReminder.setEnabled(this@MainActivity, !enabled)
-                        if (!enabled) {
-                            SpokenReminder.speak(this@MainActivity, dep.lineName, options.last())
-                            Snackbar.make(binding.root, "Voice by elevenlabs.io", Snackbar.LENGTH_SHORT).show()
-                        }
+                        if (!enabled) SpokenReminder.speak(this@MainActivity, dep.lineName, options.last())
                         showDepartureReminderDialog(dep, stop)
                     }
                 }

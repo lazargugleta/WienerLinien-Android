@@ -5,10 +5,13 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 
 /**
- * Plays departure reminders from ElevenLabs clips made by scripts/generate_speech.py.
+ * Plays departure reminders from the ElevenLabs clips in assets/speech.
  * A reminder is a line clip ("Line U 1.") followed by a minutes clip ("Departs in three minutes.").
  */
 object SpokenReminder {
+
+    /** The clips come from the free ElevenLabs plan: non-commercial use only, and the credit must stay visible. */
+    const val CREDIT = "Voice by elevenlabs.io"
 
     private const val CLIP_DIR = "speech"
     private const val PREFS_NAME = "wienerlinien_spoken_reminder"
