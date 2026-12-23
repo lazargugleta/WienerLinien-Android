@@ -1,8 +1,8 @@
 {
-  "versionCode": 11,
-  "versionName": "1.7.0",
-  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.7.0/app-release.apk",
-  "changelog": "• Departure reminders can now speak. Open a reminder and turn on the voice to hear the line and the minutes left. The voice works for U1, U2, U3, U4, U6 and bus 59A. Voice by elevenlabs.io.",
-  "releaseDate": "2026-12-22",
+  "versionCode": 12,
+  "versionName": "1.7.1",
+  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.7.1/app-release.apk",
+  "changelog": "• If Android does not allow exact alarms, the app now tells you that a departure reminder may be late. Tap Allow to open the right setting.",
+  "releaseDate": "2026-12-23",
   "isMandatory": false
 }

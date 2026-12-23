@@ -1,5 +1,6 @@
 package com.wienerlinien.app.alarm
 
+import android.os.Build
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -43,5 +44,36 @@ class DepartureAlarmManagerTest {
         val (lead, delay) = DepartureAlarmManager.computeLeadAndDelayMinutes(countdownMinutes = 5, minutesBefore = 0)
         assertThat(lead).isEqualTo(1)
         assertThat(delay).isEqualTo(4)
+    }
+
+    @Test
+    fun exactAlarmsAllowed_beforeAndroid12_permissionIsNotNeeded() {
+        assertThat(
+            DepartureAlarmManager.exactAlarmsAllowed(Build.VERSION_CODES.R, permissionGranted = false)
+        ).isTrue()
+    }
+
+    @Test
+    fun exactAlarmsAllowed_android12AndNewer_requiresThePermission() {
+        assertThat(
+            DepartureAlarmManager.exactAlarmsAllowed(Build.VERSION_CODES.S, permissionGranted = true)
+        ).isTrue()
+        assertThat(
+            DepartureAlarmManager.exactAlarmsAllowed(Build.VERSION_CODES.S, permissionGranted = false)
+        ).isFalse()
+        assertThat(
+            DepartureAlarmManager.exactAlarmsAllowed(Build.VERSION_CODES.UPSIDE_DOWN_CAKE, permissionGranted = false)
+        ).isFalse()
+    }
+
+    @Test
+    fun reminderSnackbarText_warnsAboutLatenessOnlyWhenExactAlarmsAreBlocked() {
+        val exactText = DepartureAlarmManager.reminderSnackbarText(minutesBefore = 5, exact = true)
+        val inexactText = DepartureAlarmManager.reminderSnackbarText(minutesBefore = 5, exact = false)
+
+        assertThat(exactText).contains("5 min")
+        assertThat(exactText).doesNotContain("may be late")
+        assertThat(inexactText).startsWith(exactText)
+        assertThat(inexactText).contains("but it may be late. Allow exact alarms for on-time reminders.")
     }
 }
