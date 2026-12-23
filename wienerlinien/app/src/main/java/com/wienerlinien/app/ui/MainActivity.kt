@@ -1,10 +1,13 @@
 package com.wienerlinien.app.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -401,11 +404,17 @@ class MainActivity : AppCompatActivity() {
                     minutesBefore = minutesBefore
                 )
                 if (scheduled) {
+                    val exact = DepartureAlarmManager.exactAlarmsAllowed(this)
                     Snackbar.make(
                         binding.root,
-                        "⏰ Alarm set for $minutesBefore min before departure",
+                        DepartureAlarmManager.reminderSnackbarText(minutesBefore, exact),
                         Snackbar.LENGTH_LONG
-                    ).show()
+                    ).apply {
+                        if (!exact) {
+                            setTextMaxLines(3)
+                            setAction("ALLOW") { openExactAlarmSettings() }
+                        }
+                    }.show()
                 } else {
                     Snackbar.make(binding.root, "Could not schedule alarm", Snackbar.LENGTH_SHORT).show()
                 }
@@ -422,6 +431,19 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .show()
+    }
+
+    private fun openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
+            )
+        } catch (_: ActivityNotFoundException) {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            )
+        }
     }
 
     private fun checkAppUpdate(isManual: Boolean) {

@@ -17,6 +17,26 @@ object DepartureAlarmManager {
         return leadTime to delayMinutes
     }
 
+    /**
+     * Android 14 denies SCHEDULE_EXACT_ALARM by default to apps targeting SDK 33+, so exact alarms
+     * are skipped unless the user granted the permission.
+     */
+    internal fun exactAlarmsAllowed(sdkInt: Int, permissionGranted: Boolean): Boolean =
+        sdkInt < Build.VERSION_CODES.S || permissionGranted
+
+    internal fun reminderSnackbarText(minutesBefore: Int, exact: Boolean): String =
+        if (exact) {
+            "⏰ Alarm set for $minutesBefore min before departure"
+        } else {
+            "⏰ Alarm set for $minutesBefore min before departure, but it may be late. Allow exact alarms for on-time reminders."
+        }
+
+    fun exactAlarmsAllowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        return exactAlarmsAllowed(Build.VERSION.SDK_INT, alarmManager.canScheduleExactAlarms())
+    }
+
     fun scheduleDepartureReminder(
         context: Context,
         lineName: String,
@@ -46,8 +66,9 @@ object DepartureAlarmManager {
         )
 
         return try {
-            val canScheduleExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
-            if (canScheduleExact) {
+            val permissionGranted =
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()
+            if (exactAlarmsAllowed(Build.VERSION.SDK_INT, permissionGranted)) {
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerAtMillis,
