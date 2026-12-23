@@ -179,7 +179,7 @@ class MainActivity : AppCompatActivity() {
         viewModel.nearbyStops.observe(this) { updateListDisplay() }
 
         viewModel.isLoading.observe(this) { loading ->
-            binding.swipeRefresh.isRefreshing = loading
+            binding.swipeRefresh.isRefreshing = loading && !isDragging
             binding.refreshBtn.isEnabled = !loading
         }
 
@@ -302,6 +302,8 @@ class MainActivity : AppCompatActivity() {
         // SwipeRefresh
         binding.swipeRefresh.apply {
             setColorSchemeResources(R.color.accent)
+            // The list is not a direct child, so report its scroll position. A dragged card must keep the touch.
+            setOnChildScrollUpCallback { _, _ -> isDragging || binding.recyclerView.canScrollVertically(-1) }
             setOnRefreshListener {
                 viewModel.manualRefresh()
             }
