@@ -172,13 +172,14 @@ class DepartureGroupAdapter(
             }
 
             val details = mutableListOf<String>()
+            // First, because a long list of lines cuts off the end
+            if (stop.walkMinutes > 0) {
+                details.add(itemView.context.getString(R.string.walk_format, stop.walkMinutes))
+            }
             if (!stop.platformLines.isNullOrBlank()) {
                 details.add(itemView.context.getString(R.string.lines_format, stop.platformLines))
             }
             details.add("Steig ${stop.direction ?: "?"} (RBL ${stop.rblNumber})")
-            if (stop.walkMinutes > 0) {
-                details.add(itemView.context.getString(R.string.walk_format, stop.walkMinutes))
-            }
             rblText.text = details.joinToString(" · ")
 
             // Service Disruptions / Alerts matching this stop or its lines

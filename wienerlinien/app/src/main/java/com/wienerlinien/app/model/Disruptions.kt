@@ -8,6 +8,7 @@ import java.util.Locale
 private const val CATEGORY_LIFT = 1
 private const val CATEGORY_STOP_NOTICE = 3
 private const val OUT_OF_SERVICE = "außer Betrieb"
+private val BROKEN_NOW = Regex("außer Betrieb|Störung bekannt", RegexOption.IGNORE_CASE)
 
 val TrafficInfoItem.isLift: Boolean
     get() = categoryId == CATEGORY_LIFT
@@ -58,7 +59,7 @@ private fun TrafficInfoItem.isActive(now: Long): Boolean {
     if (!isLift) return current
     // A lift can be out now and also have a later maintenance window. Then only the reason tells about now.
     return attributes?.status == OUT_OF_SERVICE &&
-        (current || attributes.reason?.contains(OUT_OF_SERVICE, ignoreCase = true) == true)
+        (current || attributes.reason?.contains(BROKEN_NOW) == true)
 }
 
 private fun parseTime(value: String?): Long? = try {

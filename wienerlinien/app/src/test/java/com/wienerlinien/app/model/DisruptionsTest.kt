@@ -18,6 +18,9 @@ class DisruptionsTest {
         {"refTrafficInfoCategoryId":1,"name":"planned","title":"Planned","relatedLines":["U4"],"relatedStops":[4426],
          "time":{"start":"2027-01-22T01:15:00.000+0100","end":"2027-01-22T05:15:00.000+0100"},
          "attributes":{"status":"außer Betrieb","reason":"Wartung"}},
+        {"refTrafficInfoCategoryId":1,"name":"ftazS_519","title":"Handelskai","relatedLines":["U6"],"relatedStops":[4643],
+         "time":{"start":"2027-01-10T20:45:00.000+0100","end":"2027-01-11T00:45:00.000+0100"},
+         "attributes":{"status":"außer Betrieb","reason":"Störung bekannt, erforderliche Maßnahmen wurden eingeleitet."}},
         {"refTrafficInfoCategoryId":1,"name":"ftazS_1303911","title":"Schottentor","relatedLines":["U2"],"relatedStops":[4203,4212],
          "attributes":{"status":"außer Betrieb","reason":"Störung bekannt."}},
         {"refTrafficInfoCategoryId":2,"name":"I20261225-0010-F01","parentName":"I20261225-0010","title":"U4: Schadhaftes Fahrzeug",
@@ -46,6 +49,7 @@ class DisruptionsTest {
         assertThat(names(4426, "u4"))
             .containsExactly("I20261225-0010-F01", "I20261225-0010-F02", "ftazS_575").inOrder()
         assertThat(names(4203)).containsExactly("ftazS_1303911")
+        assertThat(names(4643)).containsExactly("ftazS_519")
         // Same line, other stop
         assertThat(names(1, "U2")).isEmpty()
     }
