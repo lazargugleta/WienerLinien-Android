@@ -101,6 +101,26 @@
                 android:includeFontPadding="false"
                 android:visibility="gone" />
 
+            <ImageView
+                android:id="@+id/stepFreeIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="@string/step_free"
+                android:src="@drawable/ic_accessible"
+                android:visibility="gone"
+                app:tint="@color/text_secondary" />
+
+            <ImageView
+                android:id="@+id/trafficJamIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="@string/traffic_jam"
+                android:src="@drawable/ic_traffic_jam"
+                android:visibility="gone"
+                app:tint="@color/warning_orange" />
+
         </LinearLayout>
     </LinearLayout>
 

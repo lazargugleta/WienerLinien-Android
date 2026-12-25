@@ -127,6 +127,7 @@ class AddStopActivity : AppCompatActivity() {
 
             binding.chipHomeProfile.isChecked = stop.isHome
             binding.chipWorkProfile.isChecked = stop.isWork
+            if (stop.walkMinutes > 0) binding.walkMinutesInput.setText(stop.walkMinutes.toString())
         }
     }
 
@@ -357,6 +358,7 @@ class AddStopActivity : AppCompatActivity() {
                 sortOrder = editingStopSortOrder,
                 isHome = isHome,
                 isWork = isWork,
+                walkMinutes = binding.walkMinutesInput.text?.toString()?.toIntOrNull() ?: 0,
                 addedAt = editingStopAddedAt ?: System.currentTimeMillis()
             )
 

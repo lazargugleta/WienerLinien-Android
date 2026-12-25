@@ -389,8 +389,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val options = DepartureAlarmManager.reminderOptions(dep.countdown)
-        val labels = options.map { getString(R.string.reminder_option, it) }.toTypedArray()
+        val options = DepartureAlarmManager.reminderOptions(dep.countdown, stop.walkMinutes)
+        val labels = options.map {
+            getString(if (it == stop.walkMinutes) R.string.reminder_option_walk else R.string.reminder_option, it)
+        }.toTypedArray()
         val time = CountdownFormatter.formatClockTime(dep.departureTimeReal, dep.departureTimePlanned, dep.countdown)
 
         // AlertDialog replaces its option list when setMessage is used.
@@ -426,11 +428,12 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .apply {
-                if (options.isNotEmpty() && SpokenReminder.isAvailable(this@MainActivity, dep.lineName, options.last())) {
+                val spokenMinutes = options.lastOrNull { SpokenReminder.isAvailable(this@MainActivity, dep.lineName, it) }
+                if (spokenMinutes != null) {
                     val enabled = SpokenReminder.isEnabled(this@MainActivity)
                     setNeutralButton(getString(if (enabled) R.string.voice_on else R.string.voice_off, SpokenReminder.CREDIT)) { _, _ ->
                         SpokenReminder.setEnabled(this@MainActivity, !enabled)
-                        if (!enabled) SpokenReminder.speak(this@MainActivity, dep.lineName, options.last())
+                        if (!enabled) SpokenReminder.speak(this@MainActivity, dep.lineName, spokenMinutes)
                         showDepartureReminderDialog(dep, stop)
                     }
                 }

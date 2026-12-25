@@ -27,12 +27,15 @@
     <string name="add">Hinzufügen</string>
     <string name="add_stop">Haltestelle hinzufügen</string>
     <string name="cancel">Abbrechen</string>
+    <string name="back">Zurück</string>
     <string name="save">Speichern</string>
     <string name="retry">Erneut versuchen</string>
     <string name="refresh">Aktualisieren</string>
     <string name="now">jetzt</string>
     <string name="offline">Offline</string>
     <string name="lines_format">Linien: %1$s</string>
+    <string name="walk_format">%1$d min Fußweg</string>
+    <string name="walk_too_late">Fährt ab, bevor du zu Fuß an der Haltestelle bist</string>
     <string name="search_stop_hint">Haltestelle suchen…</string>
     <string name="lines_at_platform">LINIEN AN DIESEM STEIG (zum Filtern antippen)</string>
     <string name="home_chip">🏠 Zuhause</string>
@@ -70,6 +73,7 @@
     <string name="commute_cleared">Markierungen entfernt</string>
     <string name="arriving_now">%1$s nach %2$s kommt jetzt an!</string>
     <string name="reminder_option">%1$d min vor der Abfahrt</string>
+    <string name="reminder_option_walk">%1$d min vor Abfahrt (dein Fußweg)</string>
     <string name="reminder_title">Erinnerung · %1$s\n%2$s → %3$s</string>
     <string name="reminder_set">⏰ Erinnerung %1$d min vor der Abfahrt gesetzt</string>
     <string name="reminder_set_inexact">⏰ Erinnerung %1$d min vor der Abfahrt gesetzt, sie kann aber zu spät kommen. Erlaube genaue Wecker für pünktliche Erinnerungen.</string>
@@ -118,8 +122,13 @@
     <string name="no_stops_found">Keine Haltestellen gefunden</string>
     <string name="label_line_filter">LINIENFILTER (optional)</string>
     <string name="line_name">Linie</string>
+    <string name="line_name_help">z. B. U1, D, 13A – leer lassen für alle Linien</string>
     <string name="label_custom_label">EIGENER NAME (optional)</string>
     <string name="custom_label_hint">z. B. Zuhause</string>
+    <string name="custom_label_help">So erscheint die Haltestelle in der App</string>
+    <string name="label_walk_minutes">FUSSWEG (optional)</string>
+    <string name="walk_minutes_hint">Minuten zur Haltestelle</string>
+    <string name="walk_minutes_help">Nicht erreichbare Abfahrten werden abgeblendet</string>
     <string name="label_show_departures">ANZAHL DER ABFAHRTEN</string>
     <string name="label_commute">ARBEITSWEG (optional)</string>
     <string name="select_stop_first">Bitte wähle zuerst eine Haltestelle</string>
@@ -139,6 +148,8 @@
     <string name="alert_single">Störung</string>
     <string name="alert_multiple">Störungen (%1$d)</string>
     <string name="vehicle_type">Fahrzeugart</string>
+    <string name="step_free">Barrierefreies Fahrzeug</string>
+    <string name="traffic_jam">Stau auf dieser Linie</string>
     <string name="badge_live">LIVE</string>
     <string name="badge_scheduled">PLAN</string>
     <string name="map_description">Haltestellen in Wien. Suche oben eine Haltestelle nach Namen.</string>

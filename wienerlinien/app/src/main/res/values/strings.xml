@@ -28,12 +28,15 @@
     <string name="add">Add</string>
     <string name="add_stop">Add Stop</string>
     <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
     <string name="save">Save</string>
     <string name="retry">Retry</string>
     <string name="refresh">Refresh</string>
     <string name="now">now</string>
     <string name="offline">Offline</string>
     <string name="lines_format">Lines: %1$s</string>
+    <string name="walk_format">%1$d min walk</string>
+    <string name="walk_too_late">Leaves before you can walk to the stop</string>
     <string name="search_stop_hint">Search stop name…</string>
     <string name="lines_at_platform">LINES AT THIS PLATFORM (tap to filter)</string>
     <string name="home_chip">🏠 Home</string>
@@ -71,6 +74,7 @@
     <string name="commute_cleared">Commute tags cleared</string>
     <string name="arriving_now">%1$s to %2$s is arriving now!</string>
     <string name="reminder_option">%1$d min before departure</string>
+    <string name="reminder_option_walk">%1$d min before departure (your walk)</string>
     <string name="reminder_title">Reminder · %1$s\n%2$s → %3$s</string>
     <string name="reminder_set">⏰ Alarm set for %1$d min before departure</string>
     <string name="reminder_set_inexact">⏰ Alarm set for %1$d min before departure, but it may be late. Allow exact alarms for on-time reminders.</string>
@@ -119,8 +123,13 @@
     <string name="no_stops_found">No stops found</string>
     <string name="label_line_filter">LINE FILTER (optional)</string>
     <string name="line_name">Line name</string>
+    <string name="line_name_help">e.g. U1, D, 13A — leave blank to show all lines</string>
     <string name="label_custom_label">CUSTOM LABEL (optional)</string>
     <string name="custom_label_hint">e.g. Home stop</string>
+    <string name="custom_label_help">How this stop appears on your screen</string>
+    <string name="label_walk_minutes">WALKING TIME (optional)</string>
+    <string name="walk_minutes_hint">Minutes to the stop</string>
+    <string name="walk_minutes_help">Departures you cannot reach are dimmed</string>
     <string name="label_show_departures">SHOW DEPARTURES</string>
     <string name="label_commute">COMMUTE PROFILE (optional)</string>
     <string name="select_stop_first">Please select a stop first</string>
@@ -140,6 +149,8 @@
     <string name="alert_single">Service Alert</string>
     <string name="alert_multiple">Service Alerts (%1$d)</string>
     <string name="vehicle_type">Vehicle type</string>
+    <string name="step_free">Step-free vehicle</string>
+    <string name="traffic_jam">Traffic jam on this line</string>
     <string name="badge_live">LIVE</string>
     <string name="badge_scheduled">SCHED</string>
     <string name="map_description">Vienna stops. Search above to select a stop by name.</string>

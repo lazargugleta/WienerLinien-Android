@@ -15,6 +15,14 @@ class DepartureAlarmManagerTest {
     }
 
     @Test
+    fun reminderOptions_includeTheWalkingTimeOnce() {
+        assertThat(DepartureAlarmManager.reminderOptions(11, walkMinutes = 7)).containsExactly(1, 3, 5, 7, 10).inOrder()
+        assertThat(DepartureAlarmManager.reminderOptions(11, walkMinutes = 5)).containsExactly(1, 3, 5, 10).inOrder()
+        // Too late to walk there
+        assertThat(DepartureAlarmManager.reminderOptions(4, walkMinutes = 7)).containsExactly(1, 3).inOrder()
+    }
+
+    @Test
     fun computeLeadAndDelayMinutes_normalCase_subtractsLeadTime() {
         val (lead, delay) = DepartureAlarmManager.computeLeadAndDelayMinutes(countdownMinutes = 10, minutesBefore = 3)
         assertThat(lead).isEqualTo(3)

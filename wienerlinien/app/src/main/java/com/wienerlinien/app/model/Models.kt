@@ -104,6 +104,7 @@ data class SavedStop(
     val sortOrder: Int = 0,
     val isHome: Boolean = false,
     val isWork: Boolean = false,
+    val walkMinutes: Int = 0,     // walking time to the stop, 0 = not set
     val addedAt: Long = System.currentTimeMillis()
 )
 

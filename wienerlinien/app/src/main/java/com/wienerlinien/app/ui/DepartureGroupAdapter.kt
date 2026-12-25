@@ -5,6 +5,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -172,6 +173,9 @@ class DepartureGroupAdapter(
                 details.add(itemView.context.getString(R.string.lines_format, stop.platformLines))
             }
             details.add("Steig ${stop.direction ?: "?"} (RBL ${stop.rblNumber})")
+            if (stop.walkMinutes > 0) {
+                details.add(itemView.context.getString(R.string.walk_format, stop.walkMinutes))
+            }
             rblText.text = details.joinToString(" · ")
 
             // Service Disruptions / Alerts matching this stop or its lines
@@ -248,6 +252,13 @@ class DepartureGroupAdapter(
                             val dep = departures[index]
                             view.visibility = View.VISIBLE
                             view.bind(dep)
+                            // Dim departures that leave before the user can walk to the stop
+                            val tooLate = dep.countdown < stop.walkMinutes
+                            view.alpha = if (tooLate) 0.45f else 1f
+                            ViewCompat.setStateDescription(
+                                view,
+                                if (tooLate) itemView.context.getString(R.string.walk_too_late) else null
+                            )
                             view.setOnClickListener {
                                 onDepartureClick?.invoke(dep, stop)
                             }

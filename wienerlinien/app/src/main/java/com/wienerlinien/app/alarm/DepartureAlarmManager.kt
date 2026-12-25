@@ -8,7 +8,9 @@ import android.os.Build
 
 object DepartureAlarmManager {
 
-    internal fun reminderOptions(countdown: Int) = listOf(1, 3, 5, 10).filter { it < countdown }
+    /** The fixed choices plus the walking time of the stop, as long as they are still in the future. */
+    internal fun reminderOptions(countdown: Int, walkMinutes: Int = 0): List<Int> =
+        (listOf(1, 3, 5, 10) + walkMinutes).filter { it in 1 until countdown }.distinct().sorted()
 
     internal fun computeLeadAndDelayMinutes(countdownMinutes: Int, minutesBefore: Int): Pair<Int, Int> {
         val safeCountdown = maxOf(1, countdownMinutes)
