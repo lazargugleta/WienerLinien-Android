@@ -2,6 +2,7 @@ package com.wienerlinien.app
 
 import android.app.Application
 import android.content.Context
+import com.wienerlinien.app.alarm.DisruptionAlertWorker
 import com.wienerlinien.app.model.AppDatabase
 import com.wienerlinien.app.model.DepartureRepository
 import com.wienerlinien.app.util.StopSearchUtil
@@ -38,6 +39,7 @@ class WienerLinienApp : Application() {
         // Schedule periodic widget background updates (every 15 min via WorkManager)
         // The 30-second refresh happens via broadcasts from the foreground app
         WidgetRefreshWorker.schedule(this)
+        DisruptionAlertWorker.schedule(this)
     }
 }
 

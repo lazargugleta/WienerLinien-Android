@@ -25,6 +25,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.wienerlinien.app.BuildConfig
 import com.wienerlinien.app.R
 import com.wienerlinien.app.alarm.DepartureAlarmManager
+import com.wienerlinien.app.alarm.DisruptionAlertWorker
 import com.wienerlinien.app.alarm.ReminderStore
 import com.wienerlinien.app.alarm.SpokenReminder
 import com.wienerlinien.app.databinding.ActivityMainBinding
@@ -62,6 +63,16 @@ class MainActivity : AppCompatActivity() {
             showDepartureReminderDialog(pending.first, pending.second)
         } else if (!granted) {
             Snackbar.make(binding.root, getString(R.string.notification_permission_needed), Snackbar.LENGTH_LONG).show()
+        }
+    }
+
+    private val alertPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            setDisruptionAlerts(true)
+        } else {
+            Snackbar.make(binding.root, getString(R.string.disruption_alerts_permission), Snackbar.LENGTH_LONG).show()
         }
     }
 
@@ -516,6 +527,10 @@ class MainActivity : AppCompatActivity() {
     private fun showOptionsMenu(anchor: View) {
         val popup = PopupMenu(this, anchor)
         popup.menu.add(0, 3, 0, getString(R.string.reminders))
+        popup.menu.add(0, 4, 0, getString(R.string.disruption_alerts)).apply {
+            isCheckable = true
+            isChecked = DisruptionAlertWorker.isEnabled(this@MainActivity)
+        }
         popup.menu.add(0, 1, 1, getString(R.string.menu_check_updates))
         popup.menu.add(0, 2, 2, getString(R.string.menu_update_settings))
         popup.setOnMenuItemClickListener { item ->
@@ -532,10 +547,31 @@ class MainActivity : AppCompatActivity() {
                     showRemindersDialog()
                     true
                 }
+                4 -> {
+                    toggleDisruptionAlerts()
+                    true
+                }
                 else -> false
             }
         }
         popup.show()
+    }
+
+    private fun toggleDisruptionAlerts() {
+        val enable = !DisruptionAlertWorker.isEnabled(this)
+        if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            alertPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            setDisruptionAlerts(enable)
+        }
+    }
+
+    private fun setDisruptionAlerts(enabled: Boolean) {
+        DisruptionAlertWorker.setEnabled(this, enabled)
+        val message = if (enabled) R.string.disruption_alerts_on else R.string.disruption_alerts_off
+        Snackbar.make(binding.root, getString(message), Snackbar.LENGTH_LONG).show()
     }
 
     private fun showUpdateSettingsDialog() {

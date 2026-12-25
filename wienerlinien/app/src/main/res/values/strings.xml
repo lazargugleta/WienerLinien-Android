@@ -148,6 +148,13 @@
     <string name="alert_default_body">Traffic notice from Wiener Linien</string>
     <string name="alert_single">Service Alert</string>
     <string name="alert_multiple">Service Alerts (%1$d)</string>
+    <string name="lift_out_of_service">Lift out of service: %1$s</string>
+    <string name="lift_period">Stated period: %1$s – %2$s</string>
+    <string name="disruption_alerts">Disruption alerts</string>
+    <string name="disruption_alerts_description">Notifies you about disruptions on the lines of your saved stops</string>
+    <string name="disruption_alerts_on">Alerts are on for the lines of your saved stops. They can be 15 minutes late or more.</string>
+    <string name="disruption_alerts_off">Disruption alerts are off</string>
+    <string name="disruption_alerts_permission">Disruption alerts need the notification permission</string>
     <string name="vehicle_type">Vehicle type</string>
     <string name="step_free">Step-free vehicle</string>
     <string name="traffic_jam">Traffic jam on this line</string>

@@ -147,6 +147,13 @@
     <string name="alert_default_body">Verkehrsmeldung der Wiener Linien</string>
     <string name="alert_single">Störung</string>
     <string name="alert_multiple">Störungen (%1$d)</string>
+    <string name="lift_out_of_service">Aufzug außer Betrieb: %1$s</string>
+    <string name="lift_period">Angegebener Zeitraum: %1$s – %2$s</string>
+    <string name="disruption_alerts">Störungsmeldungen</string>
+    <string name="disruption_alerts_description">Meldet Störungen auf den Linien deiner gespeicherten Haltestellen</string>
+    <string name="disruption_alerts_on">Meldungen für die Linien deiner Haltestellen sind an. Sie können 15 Minuten oder mehr verspätet sein.</string>
+    <string name="disruption_alerts_off">Störungsmeldungen sind aus</string>
+    <string name="disruption_alerts_permission">Störungsmeldungen brauchen die Erlaubnis für Benachrichtigungen</string>
     <string name="vehicle_type">Fahrzeugart</string>
     <string name="step_free">Barrierefreies Fahrzeug</string>
     <string name="traffic_jam">Stau auf dieser Linie</string>
