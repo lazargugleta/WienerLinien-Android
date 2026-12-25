@@ -38,21 +38,4 @@
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/text_primary</item>
     </style>
-
-    <!-- Collapsing toolbar title styles -->
-    <style name="ExpandedTitle" parent="TextAppearance.Material3.DisplaySmall">
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textSize">34sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="android:letterSpacing">-0.02</item>
-    </style>
-
-    <style name="CollapsedTitle" parent="TextAppearance.Material3.HeadlineSmall">
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textSize">17sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/text_primary</item>
-    </style>
-
 </resources>

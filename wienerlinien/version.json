@@ -1,8 +1,0 @@
-{
-  "versionCode": 13,
-  "versionName": "1.7.2",
-  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.7.2/app-release.apk",
-  "changelog": "• You can now drag a stop down to reorder it without starting a refresh.",
-  "releaseDate": "2026-12-23",
-  "isMandatory": false
-}

@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import androidx.work.*
-import com.wienerlinien.app.departureRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -23,21 +22,11 @@ class WidgetRefreshWorker(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         return@withContext try {
             val manager = AppWidgetManager.getInstance(applicationContext)
-            val specificId = inputData.getInt(
-                DepartureWidgetProvider.EXTRA_WIDGET_ID,
-                AppWidgetManager.INVALID_APPWIDGET_ID
+            val ids = manager.getAppWidgetIds(
+                ComponentName(applicationContext, DepartureWidgetProvider::class.java)
             )
-
-            if (specificId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                val repo = applicationContext.departureRepository
-                DepartureWidgetProvider.updateSingleWidget(applicationContext, manager, specificId, repo, forceRefresh = true)
-            } else {
-                val ids = manager.getAppWidgetIds(
-                    ComponentName(applicationContext, DepartureWidgetProvider::class.java)
-                )
-                if (ids.isNotEmpty()) {
-                    DepartureWidgetProvider.updateWidgets(applicationContext, manager, ids, forceRefresh = true)
-                }
+            if (ids.isNotEmpty()) {
+                DepartureWidgetProvider.updateWidgets(applicationContext, manager, ids, forceRefresh = true)
             }
             Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -67,30 +56,6 @@ class WidgetRefreshWorker(
                 ExistingPeriodicWorkPolicy.KEEP,
                 request
             )
-        }
-
-        fun triggerImmediate(context: Context, widgetId: Int? = null) {
-            val data = if (widgetId != null && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                workDataOf(DepartureWidgetProvider.EXTRA_WIDGET_ID to widgetId)
-            } else {
-                workDataOf()
-            }
-
-            val request = OneTimeWorkRequestBuilder<WidgetRefreshWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .setInputData(data)
-                .build()
-
-            val uniqueName = if (widgetId != null) "widget_refresh_immediate_$widgetId" else "widget_refresh_immediate_all"
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                uniqueName,
-                ExistingWorkPolicy.KEEP,
-                request
-            )
-        }
-
-        fun cancel(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
         }
     }
 }

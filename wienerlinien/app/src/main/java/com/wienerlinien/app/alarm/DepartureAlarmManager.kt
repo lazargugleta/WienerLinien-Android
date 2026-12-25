@@ -31,6 +31,18 @@ object DepartureAlarmManager {
             "⏰ Alarm set for $minutesBefore min before departure, but it may be late. Allow exact alarms for on-time reminders."
         }
 
+    /**
+     * Identifies a trip by its planned time, which stays the same while the countdown changes.
+     * A second reminder for one trip replaces the first, and other trips keep their own reminder.
+     */
+    internal fun reminderKey(
+        lineName: String,
+        destination: String,
+        stopName: String,
+        departureTimePlanned: String?,
+        triggerAtMillis: Long
+    ): Int = java.util.Objects.hash(lineName, destination, stopName, departureTimePlanned ?: triggerAtMillis)
+
     fun exactAlarmsAllowed(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
@@ -43,6 +55,7 @@ object DepartureAlarmManager {
         destination: String,
         stopName: String,
         countdownMinutes: Int,
+        departureTimePlanned: String?,
         minutesBefore: Int = 3
     ): Boolean {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
@@ -57,7 +70,7 @@ object DepartureAlarmManager {
             putExtra(DepartureAlarmReceiver.EXTRA_MINUTES, leadTime)
         }
 
-        val requestCode = java.util.Objects.hash(lineName, destination, stopName, countdownMinutes)
+        val requestCode = reminderKey(lineName, destination, stopName, departureTimePlanned, triggerAtMillis)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,

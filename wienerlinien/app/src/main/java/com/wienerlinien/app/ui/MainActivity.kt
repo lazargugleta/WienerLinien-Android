@@ -403,6 +403,7 @@ class MainActivity : AppCompatActivity() {
                     destination = dep.towards,
                     stopName = stop.stopName,
                     countdownMinutes = dep.countdown,
+                    departureTimePlanned = dep.departureTimePlanned,
                     minutesBefore = minutesBefore
                 )
                 if (scheduled) {

@@ -79,22 +79,7 @@ class DepartureRepositoryAdversarialTest {
     }
 
     @Test
-    fun fetchDeparturesForStops_stopsWithNonPositiveRbl_returnsEmptyGroupsWithoutNetworkCall() = runTest {
-        val stop1 = SavedStop(id = 1, rblNumber = -1, stopName = "Invalid 1", lineName = null, lineType = null, direction = null, platformLines = null, customLabel = null)
-        val stop2 = SavedStop(id = 2, rblNumber = 0, stopName = "Invalid 2", lineName = null, lineType = null, direction = null, platformLines = null, customLabel = null)
-
-        val result = repository.fetchDeparturesForStops(listOf(stop1, stop2))
-
-        assertThat(result.isSuccess).isTrue()
-        val groups = result.getOrThrow()
-        assertThat(groups).hasSize(2)
-        assertThat(groups[0].departures).isEmpty()
-        assertThat(groups[1].departures).isEmpty()
-        verify(mockApi, never()).getMonitor(any(), any())
-    }
-
-    @Test
-    fun fetchDeparturesForStops_duplicateStopsSameRbl_mappedIndependently() = runTest {
+    fun filterDeparturesForStop_twoStopsWithSameRbl_filteredIndependently() = runTest {
         val rbl = 4116
         val dep1 = Departure(
             departureTime = DepartureTime("2026-10-14T10:00:00", "2026-10-14T10:01:00", 2),
@@ -116,19 +101,10 @@ class DepartureRepositoryAdversarialTest {
         val stopOberlaa = SavedStop(id = 1, rblNumber = rbl, stopName = "Stephansplatz", lineName = "U1", lineType = "ptMetro", direction = "Oberlaa", platformLines = null, customLabel = null)
         val stopLeopoldau = SavedStop(id = 2, rblNumber = rbl, stopName = "Stephansplatz", lineName = "U1", lineType = "ptMetro", direction = "Leopoldau", platformLines = null, customLabel = null)
 
-        val result = repository.fetchDeparturesForStops(listOf(stopOberlaa, stopLeopoldau))
+        val departures = repository.fetchDepartures(listOf(rbl, rbl)).getOrThrow()
 
-        assertThat(result.isSuccess).isTrue()
-        val groups = result.getOrThrow()
-        assertThat(groups).hasSize(2)
-
-        val groupOberlaa = groups.first { it.stop.id == 1 }
-        assertThat(groupOberlaa.departures).hasSize(1)
-        assertThat(groupOberlaa.departures[0].towards).isEqualTo("Oberlaa")
-
-        val groupLeopoldau = groups.first { it.stop.id == 2 }
-        assertThat(groupLeopoldau.departures).hasSize(1)
-        assertThat(groupLeopoldau.departures[0].towards).isEqualTo("Leopoldau")
+        assertThat(filterDeparturesForStop(departures, stopOberlaa).map { it.towards }).containsExactly("Oberlaa")
+        assertThat(filterDeparturesForStop(departures, stopLeopoldau).map { it.towards }).containsExactly("Leopoldau")
 
         // Network queried only once for distinct RBLs
         verify(mockApi, times(1)).getMonitor(eq(listOf(rbl)), any())
@@ -192,7 +168,7 @@ class DepartureRepositoryAdversarialTest {
         val result = repository.fetchDepartures(listOf(rbl))
 
         assertThat(result.isSuccess).isTrue()
-        assertThat(result.getOrThrow()[0].destination).isEqualTo("Simmering")
+        assertThat(result.getOrThrow()[0].towards).isEqualTo("Simmering")
     }
 
     @Test
@@ -364,12 +340,12 @@ class DepartureRepositoryAdversarialTest {
 
         // Platform ID stored in SavedStop as "1" or "2"
         val stopWithPlatform1 = SavedStop(id = 1, rblNumber = rbl, stopName = "Stephansplatz", lineName = null, lineType = null, direction = "1", platformLines = null, customLabel = null)
-        val result1 = repository.fetchDeparturesForStop(stopWithPlatform1)
+        val result1 = repository.fetchDepartures(listOf(rbl)).map { filterDeparturesForStop(it, stopWithPlatform1) }
         assertThat(result1.isSuccess).isTrue()
         assertThat(result1.getOrThrow()).hasSize(1)
 
         val stopWithPlatform2 = SavedStop(id = 2, rblNumber = rbl, stopName = "Stephansplatz", lineName = null, lineType = null, direction = "2", platformLines = null, customLabel = null)
-        val result2 = repository.fetchDeparturesForStop(stopWithPlatform2)
+        val result2 = repository.fetchDepartures(listOf(rbl)).map { filterDeparturesForStop(it, stopWithPlatform2) }
         assertThat(result2.isSuccess).isTrue()
         assertThat(result2.getOrThrow()).hasSize(1)
     }
@@ -392,13 +368,13 @@ class DepartureRepositoryAdversarialTest {
 
         // Substring "leopoldau" lower-case should match "Wien Leopoldau"
         val stop = SavedStop(id = 1, rblNumber = rbl, stopName = "Stephansplatz", lineName = null, lineType = null, direction = "leopoldau", platformLines = null, customLabel = null)
-        val result = repository.fetchDeparturesForStop(stop)
+        val result = repository.fetchDepartures(listOf(rbl)).map { filterDeparturesForStop(it, stop) }
         assertThat(result.isSuccess).isTrue()
         assertThat(result.getOrThrow()).hasSize(1)
 
         // Mismatched direction "Oberlaa" should filter it out
         val stopMismatch = SavedStop(id = 2, rblNumber = rbl, stopName = "Stephansplatz", lineName = null, lineType = null, direction = "Oberlaa", platformLines = null, customLabel = null)
-        val resultMismatch = repository.fetchDeparturesForStop(stopMismatch)
+        val resultMismatch = repository.fetchDepartures(listOf(rbl)).map { filterDeparturesForStop(it, stopMismatch) }
         assertThat(resultMismatch.isSuccess).isTrue()
         assertThat(resultMismatch.getOrThrow()).isEmpty()
     }

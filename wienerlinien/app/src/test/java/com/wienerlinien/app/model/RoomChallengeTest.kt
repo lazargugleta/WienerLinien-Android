@@ -3,18 +3,12 @@ package com.wienerlinien.app.model
 import com.google.common.truth.Truth.assertThat
 import com.wienerlinien.app.api.WienerLinienApiService
 import androidx.sqlite.db.SupportSQLiteDatabase
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.*
 import retrofit2.Response
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -155,98 +149,6 @@ class RoomChallengeTest {
     // ══════════════════════════════════════════════════════════════════════════
 
     @Test
-    fun concurrency_simulatedBatchReplacement_ensuresAtomicityUnderConcurrentLoad() = runBlocking {
-        // In-memory simulated SQLite store representing cached_departures
-        val databaseStore = ConcurrentHashMap<Int, MutableList<CachedDeparture>>()
-        val transactionLock = Any()
-        val readSnapshots = mutableListOf<List<CachedDeparture>>()
-        val totalRounds = 50
-
-        // Initialize store with baseline data
-        databaseStore[4116] = mutableListOf(
-            CachedDeparture(rblNumber = 4116, lineName = "U1", destination = "Oberlaa", countdown = 2)
-        )
-
-        val writerJobs = (1..totalRounds).map { round ->
-            async(Dispatchers.Default) {
-                // Emulate atomic transaction: delete then insert inside transaction lock
-                synchronized(transactionLock) {
-                    // Simulate delete
-                    databaseStore[4116]?.clear()
-                    // Small artificial delay simulating disk I/O in transaction
-                    Thread.sleep(1)
-                    // Simulate insert
-                    databaseStore.getOrPut(4116) { mutableListOf() }.add(
-                        CachedDeparture(
-                            rblNumber = 4116,
-                            lineName = "U1",
-                            destination = "Oberlaa",
-                            countdown = round
-                        )
-                    )
-                }
-            }
-        }
-
-        val readerJobs = (1..totalRounds).map {
-            async(Dispatchers.Default) {
-                // Emulate reader under transaction isolation
-                val snapshot = synchronized(transactionLock) {
-                    databaseStore[4116]?.toList() ?: emptyList()
-                }
-                synchronized(readSnapshots) {
-                    readSnapshots.add(snapshot)
-                }
-            }
-        }
-
-        writerJobs.awaitAll()
-        readerJobs.awaitAll()
-
-        // Transaction safety invariant: reader must NEVER see an empty list during replace
-        for (snapshot in readSnapshots) {
-            assertThat(snapshot).isNotEmpty()
-            assertThat(snapshot[0].lineName).isEqualTo("U1")
-        }
-    }
-
-    @Test
-    fun transactionSafety_replaceDepartures_failureDuringInsert_rollsBackDeletion() = runBlocking {
-        // Challenge: what happens if insertion fails during batch replacement?
-        // With @Transaction / withTransaction, the deletion must be rolled back.
-        var inMemoryRecords = listOf(
-            CachedDeparture(rblNumber = 4116, lineName = "U1", destination = "Oberlaa", countdown = 5)
-        )
-        val transactionActive = AtomicBoolean(false)
-        val rollbackOccurred = AtomicBoolean(false)
-
-        val originalSnapshot = inMemoryRecords
-
-        try {
-            // Simulate beginTransaction
-            transactionActive.set(true)
-            val staged = inMemoryRecords.toMutableList()
-            // Step 1: delete old
-            staged.clear()
-
-            // Step 2: insert new fails with SQLiteDiskIOException
-            throw RuntimeException("SQLite: disk I/O error or constraint violation")
-
-            @Suppress("UNREACHABLE_CODE")
-            inMemoryRecords = staged
-        } catch (e: Exception) {
-            // Emulate transaction rollback
-            rollbackOccurred.set(true)
-            transactionActive.set(false)
-            // Staged changes discarded, original retained
-        }
-
-        assertThat(rollbackOccurred.get()).isTrue()
-        assertThat(inMemoryRecords).isEqualTo(originalSnapshot)
-        assertThat(inMemoryRecords).hasSize(1)
-    }
-
-    @Test
     fun concurrency_rapidRefreshCalls_repositoryGuardsIntegrity() = runTest {
         val rbl = 4116
         val callCount = AtomicInteger(0)
@@ -297,9 +199,7 @@ class RoomChallengeTest {
             cachedAtTimestamp = cachedTime
         )
 
-        val item = cached.toDepartureItemWithElapsedAdjustment(
-            currentTimeMillis = skewedEarlierTime
-        )
+        val item = cached.toDepartureItem(now = skewedEarlierTime)!!
 
         // Countdown must NOT increment to 65 minutes! It must stay at 5.
         assertThat(item.countdown).isEqualTo(5)
@@ -318,15 +218,15 @@ class RoomChallengeTest {
         )
 
         // 0 ms elapsed
-        val atZero = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime)
+        val atZero = cached.toDepartureItem(now = cachedTime)!!
         assertThat(atZero.countdown).isEqualTo(5)
 
         // 30,000 ms (30 seconds) elapsed -> integer division by 60,000 is 0
-        val at30Sec = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime + 30_000L)
+        val at30Sec = cached.toDepartureItem(now = cachedTime + 30_000L)!!
         assertThat(at30Sec.countdown).isEqualTo(5)
 
         // 59,999 ms (just under 1 min) -> integer division is 0
-        val at59Sec = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime + 59_999L)
+        val at59Sec = cached.toDepartureItem(now = cachedTime + 59_999L)!!
         assertThat(at59Sec.countdown).isEqualTo(5)
     }
 
@@ -343,20 +243,20 @@ class RoomChallengeTest {
         )
 
         // Exactly 60,000 ms (1 min) -> decrements to 4
-        val at1Min = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime + 60_000L)
+        val at1Min = cached.toDepartureItem(now = cachedTime + 60_000L)!!
         assertThat(at1Min.countdown).isEqualTo(4)
 
         // Exactly 120,000 ms (2 mins) -> decrements to 3
-        val at2Min = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime + 120_000L)
+        val at2Min = cached.toDepartureItem(now = cachedTime + 120_000L)!!
         assertThat(at2Min.countdown).isEqualTo(3)
 
         // Exactly 300,000 ms (5 mins) -> decrements to 0
-        val at5Min = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime + 300_000L)
+        val at5Min = cached.toDepartureItem(now = cachedTime + 300_000L)!!
         assertThat(at5Min.countdown).isEqualTo(0)
     }
 
     @Test
-    fun cacheTimestamp_expiredCountdown_coercedToZero_neverNegative() {
+    fun cacheTimestamp_expiredCountdown_isDropped() {
         val cachedTime = 1700000000000L
 
         val cached = CachedDeparture(
@@ -368,16 +268,16 @@ class RoomChallengeTest {
         )
 
         // 10 minutes elapsed when countdown was only 2
-        val at10Min = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime + (10 * 60_000L))
-        assertThat(at10Min.countdown).isEqualTo(0)
+        val at10Min = cached.toDepartureItem(now = cachedTime + (10 * 60_000L))
+        assertThat(at10Min).isNull()
 
         // 1 day elapsed
-        val at1Day = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime + (24 * 3600 * 1000L))
-        assertThat(at1Day.countdown).isEqualTo(0)
+        val at1Day = cached.toDepartureItem(now = cachedTime + (24 * 3600 * 1000L))
+        assertThat(at1Day).isNull()
     }
 
     @Test
-    fun cacheTimestamp_zeroInitialCountdown_remainsZero() {
+    fun cacheTimestamp_zeroInitialCountdown_isDroppedAfterOneMinute() {
         val cachedTime = 1700000000000L
 
         val cached = CachedDeparture(
@@ -388,8 +288,7 @@ class RoomChallengeTest {
             cachedAtTimestamp = cachedTime
         )
 
-        val item = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = cachedTime + 60_000L)
-        assertThat(item.countdown).isEqualTo(0)
+        assertThat(cached.toDepartureItem(now = cachedTime + 60_000L)).isNull()
     }
 
     @Test
@@ -403,8 +302,7 @@ class RoomChallengeTest {
             cachedAtTimestamp = 0L
         )
 
-        val item = cached.toDepartureItemWithElapsedAdjustment(currentTimeMillis = 1700000000000L)
-        assertThat(item.countdown).isEqualTo(0)
+        assertThat(cached.toDepartureItem(now = 1700000000000L)).isNull()
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -430,19 +328,6 @@ class RoomChallengeTest {
         verify(mockSavedStopDao).delete(stop)
         verify(mockCachedDepartureDao).deleteForStop(42)
         verify(mockCachedDepartureDao).deleteForRbl(4116)
-    }
-
-    @Test
-    fun cascadingDeletion_deleteStopById_callsDeleteForStopOnDao() = runTest {
-        whenever(mockSavedStopDao.getAllStopsOnce()).thenReturn(
-            listOf(SavedStop(id = 99, rblNumber = 4200, stopName = "Karlsplatz", lineName = null, lineType = null, direction = null, platformLines = null, customLabel = null))
-        )
-
-        repository.deleteStopById(99)
-
-        verify(mockSavedStopDao).deleteById(99)
-        verify(mockCachedDepartureDao).deleteForStop(99)
-        verify(mockCachedDepartureDao).deleteForRbl(4200)
     }
 
     /**

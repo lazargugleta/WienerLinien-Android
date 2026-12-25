@@ -35,11 +35,4 @@ interface WienerLinienApiService {
     suspend fun getTrafficInfoList(
         @Query("name") name: String? = null
     ): Response<com.wienerlinien.app.model.TrafficInfoResponse>
-
-    /**
-     * Search stops by name using the static CSV (via a helper utility, not retrofit).
-     * The CSV is at: https://www.wienerlinien.at/ogd_realtime/doku/ogd/wienerlinien-ogd-haltepunkte.csv
-     * Format: StopID;DIVA;StopText;Municipality;MunicipalityID;Longitude;Latitude
-     * StopID = RBL number
-     */
 }

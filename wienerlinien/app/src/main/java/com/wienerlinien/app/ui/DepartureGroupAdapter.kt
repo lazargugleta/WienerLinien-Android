@@ -12,6 +12,7 @@ import com.wienerlinien.app.R
 import com.wienerlinien.app.model.DepartureItem
 import com.wienerlinien.app.model.SavedStop
 import com.wienerlinien.app.model.TrafficInfoItem
+import com.wienerlinien.app.model.filterDeparturesForStop
 
 /**
  * Shows one card per saved stop, with up to 4 departure rows inside.
@@ -69,16 +70,7 @@ class DepartureGroupAdapter(
                 if (stopDeps.isNullOrEmpty()) {
                     items.add(StopWithDepartures(stop, emptyList(), DisplayState.NO_DEPARTURES))
                 } else {
-                    var filtered = stopDeps
-                    if (!stop.lineName.isNullOrBlank()) {
-                        filtered = filtered.filter { it.lineName.equals(stop.lineName, ignoreCase = true) }
-                    }
-                    if (!stop.direction.isNullOrBlank()) {
-                        val dir = stop.direction.trim()
-                        if (dir.isNotEmpty() && !(dir.length <= 2 && (dir.all { it.isDigit() } || dir.length == 1))) {
-                            filtered = filtered.filter { it.towards.contains(dir, ignoreCase = true) }
-                        }
-                    }
+                    val filtered = filterDeparturesForStop(stopDeps, stop)
 
                     if (filtered.isEmpty()) {
                         items.add(StopWithDepartures(stop, emptyList(), DisplayState.LINE_NOT_RUNNING))
@@ -141,7 +133,8 @@ class DepartureGroupAdapter(
                         MotionEvent.ACTION_DOWN -> onStartDrag?.invoke(this@StopViewHolder)
                         MotionEvent.ACTION_UP -> v.performClick()
                     }
-                    false
+                    // Consume the touch, or holding the handle also long-presses the card
+                    true
                 }
             } else {
                 dragHandle.setOnTouchListener(null)

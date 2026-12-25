@@ -61,20 +61,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleHomeStop(stop: SavedStop) {
-        viewModelScope.launch {
-            repository.toggleHomeStop(stop.id)
-            broadcastWidgetUpdate()
-        }
-    }
-
-    fun toggleWorkStop(stop: SavedStop) {
-        viewModelScope.launch {
-            repository.toggleWorkStop(stop.id)
-            broadcastWidgetUpdate()
-        }
-    }
-
     fun searchNearbyStops(lat: Double, lon: Double) {
         viewModelScope.launch {
             _isLoading.value = true
@@ -137,7 +123,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         _isLoading.value = true
-        _error.value = null
 
         try {
             val result = repository.fetchDepartures(rblNumbers, forceRefresh = forceRefresh)
