@@ -47,59 +47,70 @@ object DepartureAlarmManager {
         lineName: String,
         destination: String,
         stopName: String,
+        rbl: Int,
         countdownMinutes: Int,
         departureTimePlanned: String?,
         minutesBefore: Int = 3
     ): Boolean {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
-
-        val (leadTime, delayMinutes) = computeLeadAndDelayMinutes(countdownMinutes, minutesBefore)
-        val triggerAtMillis = System.currentTimeMillis() + (delayMinutes * 60_000L)
-
-        val intent = Intent(context, DepartureAlarmReceiver::class.java).apply {
-            putExtra(DepartureAlarmReceiver.EXTRA_LINE, lineName)
-            putExtra(DepartureAlarmReceiver.EXTRA_DESTINATION, destination)
-            putExtra(DepartureAlarmReceiver.EXTRA_STOP, stopName)
-            putExtra(DepartureAlarmReceiver.EXTRA_MINUTES, leadTime)
-        }
-
-        val requestCode = reminderKey(lineName, destination, stopName, departureTimePlanned, triggerAtMillis)
-        val pendingIntent = PendingIntent.getBroadcast(
+        val (leadTime, _) = computeLeadAndDelayMinutes(countdownMinutes, minutesBefore)
+        val departureMillis = System.currentTimeMillis() + countdownMinutes * 60_000L
+        return schedule(
             context,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            Reminder(
+                id = reminderKey(lineName, destination, stopName, departureTimePlanned, departureMillis),
+                line = lineName,
+                destination = destination,
+                stop = stopName,
+                rbl = rbl,
+                plannedTime = departureTimePlanned,
+                departureMillis = departureMillis,
+                minutesBefore = leadTime
+            )
         )
+    }
 
-        return try {
-            val permissionGranted =
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()
-            if (exactAlarmsAllowed(Build.VERSION.SDK_INT, permissionGranted)) {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-                )
-            } else {
-                // Graceful fallback on Android 12+ when exact alarm permission is not granted
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-                )
-            }
-            true
-        } catch (_: SecurityException) {
+    /** Sets the next wake-up of [reminder] and saves it. */
+    fun schedule(context: Context, reminder: Reminder): Boolean {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        // Before Android 12, a sleeping phone allows one such alarm in 9 minutes. The alert needs it.
+        val checkEarly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val wakeAt = reminder.nextWakeMillis(System.currentTimeMillis(), checkEarly)
+        val scheduled = setAlarm(context, alarmManager, wakeAt, pendingIntent(context, reminder.id))
+        if (scheduled) ReminderStore.save(context, reminder)
+        return scheduled
+    }
+
+    fun cancel(context: Context, reminder: Reminder) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        alarmManager?.cancel(pendingIntent(context, reminder.id))
+        ReminderStore.remove(context, reminder.id)
+    }
+
+    /** Sets all reminders again after a restart or an update, and drops the ones that are over. */
+    fun restore(context: Context) {
+        val upcoming = ReminderStore.upcoming(context)
+        ReminderStore.all(context).forEach { if (it in upcoming) schedule(context, it) else cancel(context, it) }
+    }
+
+    private fun pendingIntent(context: Context, id: Int): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        id,
+        Intent(context, DepartureAlarmReceiver::class.java).putExtra(DepartureAlarmReceiver.EXTRA_ID, id),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    private fun setAlarm(context: Context, alarmManager: AlarmManager, atMillis: Long, intent: PendingIntent): Boolean {
+        if (exactAlarmsAllowed(context)) {
             try {
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-                )
-                true
-            } catch (_: Exception) {
-                false
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, intent)
+                return true
+            } catch (_: SecurityException) {
+                // The permission was taken away: use the inexact alarm.
             }
+        }
+        return try {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, intent)
+            true
         } catch (_: Exception) {
             false
         }

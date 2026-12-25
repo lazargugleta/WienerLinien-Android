@@ -25,6 +25,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.wienerlinien.app.BuildConfig
 import com.wienerlinien.app.R
 import com.wienerlinien.app.alarm.DepartureAlarmManager
+import com.wienerlinien.app.alarm.ReminderStore
 import com.wienerlinien.app.alarm.SpokenReminder
 import com.wienerlinien.app.databinding.ActivityMainBinding
 import com.wienerlinien.app.model.DepartureItem
@@ -402,6 +403,7 @@ class MainActivity : AppCompatActivity() {
                     lineName = dep.lineName,
                     destination = dep.towards,
                     stopName = stop.stopName,
+                    rbl = dep.rbl,
                     countdownMinutes = dep.countdown,
                     departureTimePlanned = dep.departureTimePlanned,
                     minutesBefore = minutesBefore
@@ -432,6 +434,28 @@ class MainActivity : AppCompatActivity() {
                         showDepartureReminderDialog(dep, stop)
                     }
                 }
+            }
+            .show()
+    }
+
+    private fun showRemindersDialog() {
+        val reminders = ReminderStore.upcoming(this)
+        val dialog = MaterialAlertDialogBuilder(this).setNegativeButton(getString(R.string.close), null)
+        if (reminders.isEmpty()) {
+            dialog.setTitle(getString(R.string.reminders)).setMessage(getString(R.string.reminders_empty)).show()
+            return
+        }
+        val labels = reminders.map {
+            val time = CountdownFormatter.formatUpdatedTime(it.departureMillis)
+            getString(R.string.reminder_list_item, time, it.line, it.destination, it.stop, it.minutesBefore)
+        }.toTypedArray()
+        dialog.setTitle(getString(R.string.reminders_cancel_title))
+            .setItems(labels) { _, which ->
+                val reminder = reminders[which]
+                DepartureAlarmManager.cancel(this, reminder)
+                Snackbar.make(binding.root, getString(R.string.reminder_cancelled), Snackbar.LENGTH_LONG)
+                    .setAction(getString(R.string.undo)) { DepartureAlarmManager.schedule(this, reminder) }
+                    .show()
             }
             .show()
     }
@@ -488,8 +512,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun showOptionsMenu(anchor: View) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, getString(R.string.menu_check_updates))
-        popup.menu.add(0, 2, 1, getString(R.string.menu_update_settings))
+        popup.menu.add(0, 3, 0, getString(R.string.reminders))
+        popup.menu.add(0, 1, 1, getString(R.string.menu_check_updates))
+        popup.menu.add(0, 2, 2, getString(R.string.menu_update_settings))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> {
@@ -498,6 +523,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 2 -> {
                     showUpdateSettingsDialog()
+                    true
+                }
+                3 -> {
+                    showRemindersDialog()
                     true
                 }
                 else -> false

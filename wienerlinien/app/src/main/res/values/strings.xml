@@ -82,6 +82,13 @@
     <string name="reminder_channel_description">Notifies you ahead of upcoming train, tram, and bus departures</string>
     <string name="reminder_notification_title">🚇 %1$s to %2$s</string>
     <string name="reminder_notification_text">Departs from %1$s in %2$d min! Time to head out.</string>
+    <string name="reminder_notification_text_now">Departs from %1$s now!</string>
+    <string name="reminders">Reminders</string>
+    <string name="reminders_empty">No reminders set. Tap a departure to set one.</string>
+    <string name="reminders_cancel_title">Tap a reminder to cancel it</string>
+    <string name="reminder_list_item">%1$s · %2$s → %3$s\n%4$s, %5$d min before</string>
+    <string name="reminder_cancelled">Reminder cancelled</string>
+    <string name="close">Close</string>
     <string name="menu_check_updates">Check for updates</string>
     <string name="menu_update_settings">Update server settings</string>
     <string name="update_checking">Checking for updates…</string>

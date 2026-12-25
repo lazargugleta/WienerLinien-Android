@@ -81,6 +81,13 @@
     <string name="reminder_channel_description">Erinnert dich vor der Abfahrt von U-Bahn, Straßenbahn und Bus</string>
     <string name="reminder_notification_title">🚇 %1$s nach %2$s</string>
     <string name="reminder_notification_text">Abfahrt ab %1$s in %2$d min! Zeit zu gehen.</string>
+    <string name="reminder_notification_text_now">Abfahrt ab %1$s jetzt!</string>
+    <string name="reminders">Erinnerungen</string>
+    <string name="reminders_empty">Keine Erinnerungen gesetzt. Tippe auf eine Abfahrt, um eine zu setzen.</string>
+    <string name="reminders_cancel_title">Zum Löschen auf eine Erinnerung tippen</string>
+    <string name="reminder_list_item">%1$s · %2$s → %3$s\n%4$s, %5$d min vorher</string>
+    <string name="reminder_cancelled">Erinnerung gelöscht</string>
+    <string name="close">Schließen</string>
     <string name="menu_check_updates">Nach Updates suchen</string>
     <string name="menu_update_settings">Update-Server einstellen</string>
     <string name="update_checking">Suche nach Updates…</string>
