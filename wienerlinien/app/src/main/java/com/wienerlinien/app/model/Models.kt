@@ -61,27 +61,7 @@ data class Line(
     @SerializedName("trafficjam") val trafficjam: Boolean?,
     @SerializedName("type") val type: String?,         // ptMetro, ptTram, ptBusCity, ptBusNight
     @SerializedName("departures") val departures: Departures?
-) {
-    fun lineTypeIcon(): String = when (type) {
-        "ptMetro" -> "U"
-        "ptTram" -> "T"
-        "ptBusCity" -> "B"
-        "ptBusNight" -> "N"
-        else -> "?"
-    }
-
-    fun lineColor(): Long = when {
-        name?.startsWith("U1") == true -> 0xFFE2001A  // Red
-        name?.startsWith("U2") == true -> 0xFF9B27AF  // Purple
-        name?.startsWith("U3") == true -> 0xFFFF6600  // Orange
-        name?.startsWith("U4") == true -> 0xFF009A44  // Green
-        name?.startsWith("U6") == true -> 0xFF8B6914  // Brown
-        type == "ptTram" -> 0xFFD41727               // Tram red
-        type == "ptBusCity" -> 0xFF1565C0             // Bus blue
-        type == "ptBusNight" -> 0xFF2E3B4E            // Night bus dark
-        else -> 0xFF666666
-    }
-}
+)
 
 data class Departures(
     @SerializedName("departure") val departure: List<Departure>?
@@ -145,15 +125,6 @@ data class TrafficInfoItem(
     @SerializedName("relatedStops") val relatedStops: List<Int>? = null
 )
 
-// ── Departure Group (Contract for Repository ↔ UI / Widget) ────────────────
-
-data class DepartureGroup(
-    val stop: SavedStop,
-    val departures: List<DepartureItem>,
-    val isFromCache: Boolean = false,
-    val lastUpdatedMillis: Long = System.currentTimeMillis()
-)
-
 // ── UI model for departure cards ───────────────────────────────────────────
 
 data class DepartureItem(
@@ -170,8 +141,4 @@ data class DepartureItem(
     val departureTimeReal: String? = null,
     val isCached: Boolean = false,
     val cachedAtMillis: Long = 0L
-) {
-    /** Alias for presentation and widget layers */
-    val destination: String get() = towards
-}
-
+)

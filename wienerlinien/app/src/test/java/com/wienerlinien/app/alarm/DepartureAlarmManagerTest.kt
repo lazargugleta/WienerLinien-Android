@@ -76,4 +76,17 @@ class DepartureAlarmManagerTest {
         assertThat(inexactText).startsWith(exactText)
         assertThat(inexactText).contains("but it may be late. Allow exact alarms for on-time reminders.")
     }
+
+    @Test
+    fun reminderKey_identifiesTheTripByItsPlannedTime() {
+        fun key(planned: String?, trigger: Long) =
+            DepartureAlarmManager.reminderKey("U1", "Oberlaa", "Stephansplatz", planned, trigger)
+
+        // A second reminder for the same trip replaces the first
+        assertThat(key("10:00", trigger = 1L)).isEqualTo(key("10:00", trigger = 2L))
+        // The next trip keeps its own reminder
+        assertThat(key("10:00", trigger = 1L)).isNotEqualTo(key("10:05", trigger = 1L))
+        // Without a planned time, the trigger time separates reminders
+        assertThat(key(null, trigger = 1L)).isNotEqualTo(key(null, trigger = 2L))
+    }
 }

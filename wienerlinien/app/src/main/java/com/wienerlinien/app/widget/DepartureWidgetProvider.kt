@@ -120,6 +120,8 @@ class DepartureWidgetProvider : AppWidgetProvider() {
                     val errorViews = buildErrorView(context, widgetId, "Offline · Tap to retry")
                     appWidgetManager.updateAppWidget(widgetId, errorViews)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("DepartureWidgetProvider", "updateSingleWidget error: ${e.message}", e)
                 val errorViews = buildErrorView(context, widgetId, "Update failed · Tap to retry")
@@ -139,32 +141,15 @@ class DepartureWidgetProvider : AppWidgetProvider() {
         ): List<DepartureItem> {
             val targetCount = minOf(config.maxDepartures, maxVisibleRows)
             val grouped = allItems.groupBy { it.rbl }
-            val finalItems = mutableListOf<DepartureItem>()
-
-            if (config.isGrouped) {
-                config.stops.forEach { stop ->
-                    val stopDeps = grouped[stop.rblNumber] ?: emptyList()
-                    val filtered = if (stop.lineName.isNotBlank()) {
-                        stopDeps.filter { it.lineName.equals(stop.lineName, ignoreCase = true) }
-                    } else {
-                        stopDeps
-                    }
-                    finalItems.addAll(filtered.sortedBy { it.countdown }.take(targetCount))
-                }
-            } else {
-                config.stops.forEach { stop ->
-                    val stopDeps = grouped[stop.rblNumber] ?: emptyList()
-                    val filtered = if (stop.lineName.isNotBlank()) {
-                        stopDeps.filter { it.lineName.equals(stop.lineName, ignoreCase = true) }
-                    } else {
-                        stopDeps
-                    }
-                    finalItems.addAll(filtered.sortedBy { it.countdown }.take(targetCount))
-                }
-                finalItems.sortBy { it.countdown }
+            val perStop = config.stops.flatMap { stop ->
+                grouped[stop.rblNumber].orEmpty()
+                    .filter { stop.lineName.isBlank() || it.lineName.equals(stop.lineName, ignoreCase = true) }
+                    .sortedBy { it.countdown }
+                    .take(targetCount)
             }
+            val ordered = if (config.isGrouped) perStop else perStop.sortedBy { it.countdown }
 
-            return finalItems.take(maxVisibleRows)
+            return ordered.take(maxVisibleRows)
         }
 
         /**

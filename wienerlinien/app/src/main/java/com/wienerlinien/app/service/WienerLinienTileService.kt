@@ -7,6 +7,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.wienerlinien.app.departureRepository
+import com.wienerlinien.app.model.filterDeparturesForStop
 import com.wienerlinien.app.ui.CountdownFormatter
 import com.wienerlinien.app.ui.MainActivity
 import kotlinx.coroutines.CancellationException
@@ -46,7 +47,7 @@ class WienerLinienTileService : TileService() {
                 val targetStop = stops.find { it.isHome } ?: stops.first()
                 val result = repo.fetchDepartures(listOf(targetStop.rblNumber))
                 val allDepartures = result.getOrNull() ?: emptyList()
-                val departures = repo.filterDeparturesForStop(allDepartures, targetStop)
+                val departures = filterDeparturesForStop(allDepartures, targetStop)
 
                 tile.state = Tile.STATE_ACTIVE
                 tile.label = targetStop.customLabel?.takeIf { it.isNotBlank() } ?: targetStop.stopName

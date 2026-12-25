@@ -10,10 +10,15 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.mockito.kotlin.*
 
 class AppUpdateManagerTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
 
     private lateinit var mockWebServer: MockWebServer
     private lateinit var mockContext: Context
@@ -200,5 +205,26 @@ class AppUpdateManagerTest {
         val manager = AppUpdateManager(mockContext)
         val result = manager.checkForUpdate(currentVersionCode = 1, overrideUrl = "ftp://bad.example/version.json")
         assertThat(result.isFailure).isTrue()
+    }
+
+    @Test
+    fun downloadApk_removesOlderDownloadsAndKeepsOtherFiles() = runTest {
+        whenever(mockContext.cacheDir).thenReturn(tempFolder.root)
+        val oldApk = tempFolder.newFile("wienerlinien_v1.0.apk")
+        val otherFile = tempFolder.newFile("notes.txt")
+        // Chunked: no content length, so no progress callback on the main thread
+        mockWebServer.enqueue(MockResponse().setChunkedBody("apk", 8))
+        val update = UpdateInfo(
+            versionCode = 2,
+            versionName = "2.0",
+            apkUrl = mockWebServer.url("/app.apk").toString()
+        )
+
+        val apk = AppUpdateManager(mockContext).downloadApk(update) {}.getOrThrow()
+
+        assertThat(apk.name).isEqualTo("wienerlinien_v2.0.apk")
+        assertThat(apk.readText()).isEqualTo("apk")
+        assertThat(oldApk.exists()).isFalse()
+        assertThat(otherFile.exists()).isTrue()
     }
 }

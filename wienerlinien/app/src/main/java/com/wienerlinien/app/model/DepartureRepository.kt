@@ -176,109 +176,7 @@ class DepartureRepository(
         val cachedList = (cachedDepartureDao.getDeparturesForRbls(rblNumbers) as List<CachedDeparture>?) ?: emptyList()
         val now = System.currentTimeMillis()
 
-        return cachedList.mapNotNull { cached ->
-            val elapsedMinutes = maxOf(0, ((now - cached.cachedAtTimestamp) / 60_000L).toInt())
-            val adjustedCountdown = cached.countdown - elapsedMinutes
-            if (adjustedCountdown < 0) return@mapNotNull null
-
-            DepartureItem(
-                lineName = cached.lineName,
-                towards = cached.destination,
-                lineType = cached.lineType,
-                countdown = adjustedCountdown,
-                isRealtime = false, // Cached data marked as not live
-                stopTitle = "",
-                rbl = cached.rblNumber,
-                departureTimePlanned = cached.departureTimePlanned,
-                departureTimeReal = cached.departureTimeReal,
-                isCached = true,
-                cachedAtMillis = cached.cachedAtTimestamp
-            )
-        }.sortedBy { it.countdown }
-    }
-
-    /**
-     * Fetch departures for a single saved stop with line and direction filtering.
-     */
-    suspend fun fetchDeparturesForStop(stop: SavedStop): Result<List<DepartureItem>> {
-        val result = fetchDepartures(listOf(stop.rblNumber))
-        return result.map { items ->
-            filterDeparturesForStop(items, stop).take(stop.maxDepartures)
-        }
-    }
-
-    /**
-     * Fetch departures for multiple saved stops, returning grouped results.
-     */
-    suspend fun fetchDeparturesForStops(
-        stops: List<SavedStop>,
-        forceRefresh: Boolean = false
-    ): Result<List<DepartureGroup>> {
-        return fetchDepartures(stops, forceRefresh)
-    }
-
-    /**
-     * Fetch departures for multiple saved stops (PROJECT.md contract).
-     */
-    @JvmName("fetchDeparturesForStopsContract")
-    suspend fun fetchDepartures(
-        stops: List<SavedStop>,
-        forceRefresh: Boolean = false
-    ): Result<List<DepartureGroup>> {
-        if (stops.isEmpty()) return Result.success(emptyList())
-
-        val rbls = stops.map { it.rblNumber }.distinct()
-        val result = fetchDepartures(rbls, forceRefresh)
-
-        return result.map { allItems ->
-            val groupedByRbl = allItems.groupBy { it.rbl }
-            stops.map { stop ->
-                val stopDeps = groupedByRbl[stop.rblNumber] ?: emptyList()
-                val filtered = filterDeparturesForStop(stopDeps, stop).take(stop.maxDepartures)
-                val isFromCache = filtered.any { it.isCached }
-                val lastUpdated = filtered.map { it.cachedAtMillis }.maxOrNull() ?: System.currentTimeMillis()
-                DepartureGroup(
-                    stop = stop,
-                    departures = filtered,
-                    isFromCache = isFromCache,
-                    lastUpdatedMillis = lastUpdated
-                )
-            }
-        }
-    }
-
-    fun filterDeparturesForStop(items: List<DepartureItem>, stop: SavedStop): List<DepartureItem> {
-        var filtered = items
-
-        // Line name filter
-        if (!stop.lineName.isNullOrBlank()) {
-            filtered = filtered.filter {
-                it.lineName.equals(stop.lineName, ignoreCase = true)
-            }
-        }
-
-        // Direction / Steig filter
-        if (!stop.direction.isNullOrBlank()) {
-            filtered = filtered.filter { item ->
-                matchesDirectionFilter(item, stop.direction)
-            }
-        }
-
-        return filtered
-    }
-
-    fun matchesDirectionFilter(item: DepartureItem, filter: String): Boolean {
-        val dir = filter.trim()
-        if (dir.isEmpty()) return true
-
-        if (item.towards.contains(dir, ignoreCase = true)) return true
-
-        // Platform ID check: if AddStopActivity stored "1", "2", etc., do not exclude departures
-        if (dir.length <= 2 && (dir.all { it.isDigit() } || dir.length == 1)) {
-            return true
-        }
-
-        return false
+        return cachedList.mapNotNull { it.toDepartureItem(now) }.sortedBy { it.countdown }
     }
 
     suspend fun pruneStaleCache(maxAgeMillis: Long = 24 * 3600 * 1000L) {
@@ -299,19 +197,6 @@ class DepartureRepository(
         if (remaining.none { it.id != stop.id && it.rblNumber == stop.rblNumber }) {
             cachedDepartureDao.deleteForRbl(stop.rblNumber)
             recent.remove(stop.rblNumber)
-        }
-    }
-
-    suspend fun deleteStopById(id: Int) {
-        val allStops = (savedStopDao.getAllStopsOnce() as List<SavedStop>?) ?: emptyList()
-        val stop = allStops.find { it.id == id }
-        savedStopDao.deleteById(id)
-        cachedDepartureDao.deleteForStop(id)
-        if (stop != null) {
-            if (allStops.none { it.id != id && it.rblNumber == stop.rblNumber }) {
-                cachedDepartureDao.deleteForRbl(stop.rblNumber)
-                recent.remove(stop.rblNumber)
-            }
         }
     }
 
@@ -345,15 +230,18 @@ class DepartureRepository(
         savedStopDao.update(stop.copy(isHome = isHome, isWork = isWork))
     }
 
-    suspend fun toggleHomeStop(stopId: Int) = withContext(Dispatchers.IO) {
-        val stop = savedStopDao.getById(stopId) ?: return@withContext
-        savedStopDao.update(stop.copy(isHome = !stop.isHome))
-    }
-
-    suspend fun toggleWorkStop(stopId: Int) = withContext(Dispatchers.IO) {
-        val stop = savedStopDao.getById(stopId) ?: return@withContext
-        savedStopDao.update(stop.copy(isWork = !stop.isWork))
-    }
-
     suspend fun getAllStopsOnce(): List<SavedStop> = savedStopDao.getAllStopsOnce()
+}
+
+/** Applies the line and direction filters of a saved stop. */
+fun filterDeparturesForStop(items: List<DepartureItem>, stop: SavedStop): List<DepartureItem> =
+    items.filter { item ->
+        (stop.lineName.isNullOrBlank() || item.lineName.equals(stop.lineName, ignoreCase = true)) &&
+            matchesDirectionFilter(item, stop.direction.orEmpty().trim())
+    }
+
+private fun matchesDirectionFilter(item: DepartureItem, direction: String): Boolean {
+    // AddStopActivity stores a platform ID such as "1", "12" or "A" here, which is not a destination.
+    val isPlatformId = direction.length <= 1 || (direction.length == 2 && direction.all { it.isDigit() })
+    return isPlatformId || item.towards.contains(direction, ignoreCase = true)
 }

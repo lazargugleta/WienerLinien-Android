@@ -23,9 +23,6 @@ interface SavedStopDao {
     @Delete
     suspend fun delete(stop: SavedStop)
 
-    @Query("DELETE FROM saved_stops WHERE id = :id")
-    suspend fun deleteById(id: Int)
-
     @Update
     suspend fun update(stop: SavedStop)
 
@@ -34,12 +31,6 @@ interface SavedStopDao {
 
     @Query("SELECT * FROM saved_stops WHERE id = :id")
     suspend fun getById(id: Int): SavedStop?
-
-    @Query("SELECT * FROM saved_stops WHERE isHome = 1 LIMIT 1")
-    suspend fun getHomeStop(): SavedStop?
-
-    @Query("SELECT * FROM saved_stops WHERE isWork = 1 LIMIT 1")
-    suspend fun getWorkStop(): SavedStop?
 }
 
 // ── Database ───────────────────────────────────────────────────────────────
@@ -88,16 +79,15 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
+                INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "wienerlinien_db"
                 )
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
-                .fallbackToDestructiveMigration()
-                .build()
-                INSTANCE = instance
-                instance
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

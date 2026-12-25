@@ -101,15 +101,6 @@ class DepartureRepositoryTest {
     }
 
     @Test
-    fun fetchDepartures_emptyStopsList_returnsSuccessEmptyListWithoutNetworkCall() = runTest {
-        val result = repository.fetchDepartures(emptyList<SavedStop>())
-
-        assertThat(result.isSuccess).isTrue()
-        assertThat(result.getOrNull()).isEmpty()
-        verify(mockApi, never()).getMonitor(any(), any())
-    }
-
-    @Test
     fun fetchDepartures_invalidRblsOnly_returnsSuccessEmptyListWithoutNetworkCall() = runTest {
         val result = repository.fetchDepartures(listOf(0, -1, -99))
 
@@ -216,7 +207,7 @@ class DepartureRepositoryTest {
     }
 
     @Test
-    fun fetchDeparturesForStop_filtersByLineName() = runTest {
+    fun filterDeparturesForStop_filtersByLineName() = runTest {
         val rbl = 4100
         val depU1 = Departure(
             departureTime = DepartureTime("2026-10-14T10:00:00", "2026-10-14T10:01:00", 2),
@@ -249,50 +240,12 @@ class DepartureRepositoryTest {
             customLabel = null
         )
 
-        val result = repository.fetchDeparturesForStop(stopConfiguredForU1)
+        val result = repository.fetchDepartures(listOf(rbl)).map { filterDeparturesForStop(it, stopConfiguredForU1) }
 
         assertThat(result.isSuccess).isTrue()
         val items = result.getOrThrow()
         assertThat(items).hasSize(1)
         assertThat(items[0].lineName).isEqualTo("U1")
-    }
-
-    @Test
-    fun fetchDeparturesForStop_limitsToMaxDepartures() = runTest {
-        val rbl = 4116
-        val deps = (1..5).map { min ->
-            Departure(
-                departureTime = DepartureTime(null, null, min),
-                vehicle = Vehicle("U1", "Oberlaa", "H", true, true, "ptMetro")
-            )
-        }
-        val line = Line("U1", "Oberlaa", "H", "1", true, true, false, "ptMetro", Departures(deps))
-        val monitor = Monitor(
-            locationStop = LocationStop(StopProperties("1", "Stephansplatz", "Wien", "stop", StopAttributes(rbl)), null),
-            lines = listOf(line)
-        )
-        val apiResponse = MonitorResponse(MonitorData(listOf(monitor)), ApiMessage("OK", 1, null))
-
-        whenever(mockApi.getMonitor(eq(listOf(rbl)), any())).thenReturn(Response.success(apiResponse))
-
-        val stopWithMax2 = SavedStop(
-            id = 1,
-            rblNumber = rbl,
-            stopName = "Stephansplatz",
-            lineName = null,
-            lineType = null,
-            direction = null,
-            platformLines = null,
-            customLabel = null,
-            maxDepartures = 2
-        )
-
-        val result = repository.fetchDeparturesForStop(stopWithMax2)
-
-        assertThat(result.isSuccess).isTrue()
-        val items = result.getOrThrow()
-        assertThat(items).hasSize(2)
-        assertThat(items.map { it.countdown }).containsExactly(1, 2).inOrder()
     }
 
     @Test
@@ -331,38 +284,6 @@ class DepartureRepositoryTest {
     }
 
     @Test
-    fun fetchDeparturesForStops_multiStopBatch_groupsCorrectly() = runTest {
-        val rbl1 = 4116
-        val rbl2 = 4200
-        val resp1 = createMockMonitorResponse("Stephansplatz", rbl1, "U1", "ptMetro", "Oberlaa", 2)
-        val resp2 = createMockMonitorResponse("Karlsplatz", rbl2, "U4", "ptMetro", "Hütteldorf", 4)
-
-        val combinedResponse = MonitorResponse(
-            MonitorData(listOf(resp1.data!!.monitors!![0], resp2.data!!.monitors!![0])),
-            ApiMessage("OK", 1, null)
-        )
-
-        whenever(mockApi.getMonitor(eq(listOf(rbl1, rbl2)), any())).thenReturn(Response.success(combinedResponse))
-
-        val stop1 = SavedStop(id = 1, rblNumber = rbl1, stopName = "Stephansplatz", lineName = null, lineType = null, direction = null, platformLines = null, customLabel = null)
-        val stop2 = SavedStop(id = 2, rblNumber = rbl2, stopName = "Karlsplatz", lineName = null, lineType = null, direction = null, platformLines = null, customLabel = null)
-
-        val result = repository.fetchDeparturesForStops(listOf(stop1, stop2))
-
-        assertThat(result.isSuccess).isTrue()
-        val groups = result.getOrThrow()
-        assertThat(groups).hasSize(2)
-
-        val group1 = groups.first { it.stop.id == 1 }
-        assertThat(group1.departures).hasSize(1)
-        assertThat(group1.departures[0].lineName).isEqualTo("U1")
-
-        val group2 = groups.first { it.stop.id == 2 }
-        assertThat(group2.departures).hasSize(1)
-        assertThat(group2.departures[0].lineName).isEqualTo("U4")
-    }
-
-    @Test
     fun deleteStop_deletesSavedStopAndCleansCache() = runTest {
         val stop = SavedStop(id = 15, rblNumber = 4116, stopName = "Stephansplatz", lineName = null, lineType = null, direction = null, platformLines = null, customLabel = null)
 
@@ -383,21 +304,6 @@ class DepartureRepositoryTest {
         repository.deleteStop(stop1)
 
         verify(mockSavedStopDao).delete(stop1)
-        verify(mockCachedDepartureDao).deleteForStop(15)
-        verify(mockCachedDepartureDao, never()).deleteForRbl(4116)
-    }
-
-    @Test
-    fun deleteStopById_whenOtherStopSharesRbl_doesNotDeleteCacheForRbl() = runTest {
-        val stop1 = SavedStop(id = 15, rblNumber = 4116, stopName = "Stephansplatz", lineName = "U1", lineType = null, direction = null, platformLines = null, customLabel = null)
-        val stop2 = SavedStop(id = 16, rblNumber = 4116, stopName = "Stephansplatz", lineName = "U3", lineType = null, direction = null, platformLines = null, customLabel = null)
-
-        // First call inside deleteStopById to find stop by ID, second call to check remaining stops
-        whenever(mockSavedStopDao.getAllStopsOnce()).thenReturn(listOf(stop1, stop2), listOf(stop2))
-
-        repository.deleteStopById(15)
-
-        verify(mockSavedStopDao).deleteById(15)
         verify(mockCachedDepartureDao).deleteForStop(15)
         verify(mockCachedDepartureDao, never()).deleteForRbl(4116)
     }

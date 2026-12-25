@@ -148,9 +148,9 @@ class AppUpdateManager(private val context: Context) {
                 )
 
                 val totalBytes = body.contentLength()
-                if (apkFile.exists()) {
-                    apkFile.delete()
-                }
+                // Remove this and older downloaded versions, so old APKs do not fill the storage.
+                downloadDir.listFiles { file -> file.name.startsWith("wienerlinien_v") && file.extension == "apk" }
+                    ?.forEach { it.delete() }
 
                 body.byteStream().use { input ->
                     FileOutputStream(apkFile).use { output ->

@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "1.7.2",
-  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.7.2/app-release.apk",
-  "changelog": "• You can now drag a stop down to reorder it without starting a refresh.",
-  "releaseDate": "2026-12-23",
+  "versionCode": 14,
+  "versionName": "1.7.3",
+  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.7.3/app-release.apk",
+  "changelog": "• Setting a reminder twice for the same departure no longer gives two alerts.\n• Reminders for two departures no longer replace each other.\n• The offline message no longer flickers during a refresh.\n• Holding the drag handle no longer opens the Home/Work dialog.",
+  "releaseDate": "2026-12-25",
   "isMandatory": false
 }
