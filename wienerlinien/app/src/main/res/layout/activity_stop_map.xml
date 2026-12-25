@@ -52,7 +52,7 @@
             android:id="@+id/map"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="Vienna stops. Search above to select a stop by name." />
+            android:contentDescription="@string/map_description" />
 
         <androidx.cardview.widget.CardView
             android:id="@+id/peek"
@@ -157,7 +157,7 @@
                     android:id="@+id/add"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Add"
+                    android:text="@string/add"
                     app:icon="@drawable/ic_add" />
 
                 <com.google.android.material.button.MaterialButton
@@ -166,7 +166,7 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:padding="0dp"
-                    android:contentDescription="Close departures"
+                    android:contentDescription="@string/close_departures"
                     android:textSize="22sp"
                     android:text="×" />
             </LinearLayout>

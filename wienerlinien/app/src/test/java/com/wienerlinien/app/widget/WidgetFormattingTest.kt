@@ -3,6 +3,7 @@ package com.wienerlinien.app.widget
 import android.appwidget.AppWidgetManager
 import android.os.Bundle
 import com.google.common.truth.Truth.assertThat
+import com.wienerlinien.app.R
 import com.wienerlinien.app.model.DepartureItem
 import com.wienerlinien.app.ui.CountdownFormatter
 import org.junit.Test
@@ -74,8 +75,6 @@ class WidgetFormattingTest {
     @Test
     fun getStatusMessage_cachedDepartures_formatsWithTimestamp() {
         val cachedTime = 1700000000000L
-        val formattedTime = CountdownFormatter.formatUpdatedTime(cachedTime)
-        val expectedMessage = "Offline · Updated $formattedTime"
 
         val departures = listOf(
             DepartureItem(
@@ -96,7 +95,7 @@ class WidgetFormattingTest {
             finalItems = departures
         )
 
-        assertThat(statusMessage).isEqualTo(expectedMessage)
+        assertThat(statusMessage).isEqualTo(R.string.widget_offline_updated)
     }
 
     @Test
@@ -157,7 +156,7 @@ class WidgetFormattingTest {
             finalItems = emptyList()
         )
 
-        assertThat(statusMessage).isEqualTo("No departures found")
+        assertThat(statusMessage).isEqualTo(R.string.widget_no_departures)
     }
 
     @Test
@@ -178,7 +177,7 @@ class WidgetFormattingTest {
             finalItems = emptyList()
         )
 
-        assertThat(statusMessage).isEqualTo("Filtered lines not running")
+        assertThat(statusMessage).isEqualTo(R.string.widget_not_running)
     }
 
     @Test

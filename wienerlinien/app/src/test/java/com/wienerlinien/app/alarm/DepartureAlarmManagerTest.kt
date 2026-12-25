@@ -67,17 +67,6 @@ class DepartureAlarmManagerTest {
     }
 
     @Test
-    fun reminderSnackbarText_warnsAboutLatenessOnlyWhenExactAlarmsAreBlocked() {
-        val exactText = DepartureAlarmManager.reminderSnackbarText(minutesBefore = 5, exact = true)
-        val inexactText = DepartureAlarmManager.reminderSnackbarText(minutesBefore = 5, exact = false)
-
-        assertThat(exactText).contains("5 min")
-        assertThat(exactText).doesNotContain("may be late")
-        assertThat(inexactText).startsWith(exactText)
-        assertThat(inexactText).contains("but it may be late. Allow exact alarms for on-time reminders.")
-    }
-
-    @Test
     fun reminderKey_identifiesTheTripByItsPlannedTime() {
         fun key(planned: String?, trigger: Long) =
             DepartureAlarmManager.reminderKey("U1", "Oberlaa", "Stephansplatz", planned, trigger)

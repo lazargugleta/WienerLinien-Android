@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.wienerlinien.app.R
 import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.model.filterDeparturesForStop
 import com.wienerlinien.app.ui.CountdownFormatter
@@ -37,7 +38,7 @@ class WienerLinienTileService : TileService() {
                     tile.state = Tile.STATE_INACTIVE
                     tile.label = "Wiener Linien"
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        tile.subtitle = "No stops saved"
+                        tile.subtitle = getString(R.string.tile_no_stops)
                     }
                     tile.updateTile()
                     return@launch
@@ -55,9 +56,9 @@ class WienerLinienTileService : TileService() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     if (departures.isNotEmpty()) {
                         val first = departures.first()
-                        tile.subtitle = "${first.lineName} · ${CountdownFormatter.formatCountdown(first.countdown)}"
+                        tile.subtitle = "${first.lineName} · ${CountdownFormatter.formatCountdown(first.countdown, getString(R.string.now))}"
                     } else {
-                        tile.subtitle = "No departures"
+                        tile.subtitle = getString(R.string.no_departures)
                     }
                 }
                 tile.updateTile()

@@ -180,7 +180,7 @@ class WidgetConfigureActivity : AppCompatActivity() {
         }
 
         val details = mutableListOf<String>()
-        if (!servedLines.isNullOrBlank()) details.add("Lines: $servedLines")
+        if (!servedLines.isNullOrBlank()) details.add(getString(R.string.lines_format, servedLines))
         details.add("Steig ${platform ?: "?"} (RBL $rbl)")
         binding.selectedDetail.text = details.joinToString(" · ")
 
@@ -211,7 +211,7 @@ class WidgetConfigureActivity : AppCompatActivity() {
         // 1. "All Lines" chip
         val isAllSelected = activeFilter.isNullOrBlank()
         val allChip = TextView(this).apply {
-            text = "All Lines"
+            text = getString(R.string.all_lines)
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER

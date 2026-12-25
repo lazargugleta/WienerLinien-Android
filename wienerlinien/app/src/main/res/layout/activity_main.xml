@@ -36,7 +36,7 @@
                     style="@style/Widget.Material3.Button.IconButton"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:contentDescription="Refresh"
+                    android:contentDescription="@string/refresh"
                     app:icon="@drawable/ic_refresh"
                     app:iconTint="@color/text_primary"
                     app:iconSize="22dp"
@@ -49,7 +49,7 @@
                     android:layout_height="36dp"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="0dp"
-                    android:text="Add"
+                    android:text="@string/add"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     app:icon="@drawable/ic_add"
@@ -64,7 +64,7 @@
                     style="@style/Widget.Material3.Button.IconButton"
                     android:layout_width="38dp"
                     android:layout_height="38dp"
-                    android:contentDescription="More options"
+                    android:contentDescription="@string/more_options"
                     app:icon="@drawable/ic_more_vert"
                     app:iconTint="@color/text_primary"
                     app:iconSize="22dp"
@@ -97,14 +97,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="All" />
+                    android:text="@string/all" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/mapBtn"
                     style="@style/Widget.Material3.Chip.Assist"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Map"
+                    android:text="@string/map"
                     app:chipIcon="@drawable/ic_map"
                     app:chipIconTint="@color/accent"
                     app:chipIconVisible="true" />
@@ -114,21 +114,21 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🏠 Home" />
+                    android:text="@string/home_chip" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipWork"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="💼 Work" />
+                    android:text="@string/work_chip" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipNearby"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="📍 Nearby" />
+                    android:text="@string/nearby_chip" />
 
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
@@ -181,7 +181,7 @@
                             android:textColor="@color/on_error_container"
                             android:textSize="13sp"
                             android:fontFamily="sans-serif-medium"
-                            android:text="Offline. Showing cached departures." />
+                            android:text="@string/error_offline_cached" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/errorBannerRetry"
@@ -190,7 +190,7 @@
                             android:layout_height="wrap_content"
                             android:minHeight="36dp"
                             android:paddingHorizontal="12dp"
-                            android:text="Retry"
+                            android:text="@string/retry"
                             android:textColor="@color/on_error_container"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -246,7 +246,7 @@
                     android:id="@+id/emptyStateTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="No stops added yet"
+                    android:text="@string/empty_title"
                     android:textSize="20sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_primary"
@@ -257,7 +257,7 @@
                     android:id="@+id/emptyStateSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Add your favorite Vienna U-Bahn, Tram, and Bus stops to see real-time departures."
+                    android:text="@string/empty_subtitle"
                     android:textSize="14sp"
                     android:textColor="@color/text_secondary"
                     android:fontFamily="sans-serif"
@@ -270,7 +270,7 @@
                     style="@style/Widget.Material3.Button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Add a Stop"
+                    android:text="@string/empty_action"
                     app:icon="@drawable/ic_add"
                     app:iconTint="@color/white"
                     app:backgroundTint="@color/accent"

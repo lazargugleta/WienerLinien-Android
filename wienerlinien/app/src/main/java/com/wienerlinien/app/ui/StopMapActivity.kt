@@ -207,7 +207,7 @@ class StopMapActivity : AppCompatActivity() {
         binding.overview.isVisible = true
         binding.overview.scrollTo(0, 0)
         binding.stopName.text = station.name
-        binding.status.text = "Loading departures…"
+        binding.status.text = getString(R.string.map_loading)
         binding.rows.removeAllViews()
         binding.map.invalidate()
         if (center) binding.map.controller.animateTo(station.center, maxOf(15.0, binding.map.zoomLevelDouble), 280L)
@@ -217,16 +217,17 @@ class StopMapActivity : AppCompatActivity() {
         binding.lines.removeAllViews()
         binding.lineScroll.scrollTo(0, 0)
         binding.lineScroll.isVisible = station.lines.size > 1
-        for (line in listOf("All") + station.lines) {
+        for (line in listOf(null) + station.lines) {
             binding.lines.addView(Chip(this).apply {
-                text = line
+                text = line ?: getString(R.string.all)
+                tag = line
                 isCheckable = true
-                isChecked = line == (filter ?: "All")
+                isChecked = line == filter
             })
         }
         binding.lines.setOnCheckedStateChangeListener { group, ids ->
             val selected = ids.firstOrNull() ?: return@setOnCheckedStateChangeListener
-            filter = group.findViewById<Chip>(selected).text.toString().takeUnless { it == "All" }
+            filter = group.findViewById<Chip>(selected).tag as String?
             latest?.let { render(it) }
         }
         binding.add.setOnClickListener {
@@ -335,17 +336,17 @@ class StopMapActivity : AppCompatActivity() {
         line.text = item.lineName
         line.background.mutate().setTint(VehicleBadgeHelper.getLineColor(item.lineName, item.lineType))
         destination.text = item.towards
-        time.text = CountdownFormatter.formatCountdown(item.countdown)
+        time.text = CountdownFormatter.formatCountdown(item.countdown, getString(R.string.now))
     }
 
     private fun render(result: Result<List<DepartureItem>>) {
         val items = nextDepartures(result.getOrNull().orEmpty())
             .filter { filter == null || it.lineName == filter }
         binding.status.text = when {
-            result.isFailure -> "Departures unavailable · Retrying in 30 s"
-            items.isEmpty() -> "No upcoming departures"
-            items.any { it.isCached } -> "Next departures · Cached"
-            else -> "Next departures"
+            result.isFailure -> getString(R.string.map_unavailable_retrying)
+            items.isEmpty() -> getString(R.string.map_preview_empty)
+            items.any { it.isCached } -> getString(R.string.map_next_cached)
+            else -> getString(R.string.map_next)
         }
         binding.rows.removeAllViews()
         for (item in items) {

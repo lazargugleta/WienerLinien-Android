@@ -10,26 +10,26 @@ class CountdownFormatterTest {
 
     @Test
     fun formatCountdown_zero_returnsNow() {
-        assertThat(CountdownFormatter.formatCountdown(0)).isEqualTo("now")
+        assertThat(CountdownFormatter.formatCountdown(0, "now")).isEqualTo("now")
     }
 
     @Test
     fun formatCountdown_negative_returnsNow() {
-        assertThat(CountdownFormatter.formatCountdown(-1)).isEqualTo("now")
-        assertThat(CountdownFormatter.formatCountdown(-10)).isEqualTo("now")
+        assertThat(CountdownFormatter.formatCountdown(-1, "now")).isEqualTo("now")
+        assertThat(CountdownFormatter.formatCountdown(-10, "now")).isEqualTo("now")
     }
 
     @Test
     fun formatCountdown_oneMinute_returnsSingularMin() {
-        assertThat(CountdownFormatter.formatCountdown(1)).isEqualTo("1 min")
+        assertThat(CountdownFormatter.formatCountdown(1, "now")).isEqualTo("1 min")
     }
 
     @Test
     fun formatCountdown_multipleMinutes_returnsPluralMin() {
-        assertThat(CountdownFormatter.formatCountdown(2)).isEqualTo("2 min")
-        assertThat(CountdownFormatter.formatCountdown(5)).isEqualTo("5 min")
-        assertThat(CountdownFormatter.formatCountdown(30)).isEqualTo("30 min")
-        assertThat(CountdownFormatter.formatCountdown(120)).isEqualTo("120 min")
+        assertThat(CountdownFormatter.formatCountdown(2, "now")).isEqualTo("2 min")
+        assertThat(CountdownFormatter.formatCountdown(5, "now")).isEqualTo("5 min")
+        assertThat(CountdownFormatter.formatCountdown(30, "now")).isEqualTo("30 min")
+        assertThat(CountdownFormatter.formatCountdown(120, "now")).isEqualTo("120 min")
     }
 
     @Test

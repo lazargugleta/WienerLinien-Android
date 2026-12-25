@@ -159,9 +159,9 @@ class DepartureGroupAdapter(
                 offlineIndicator.visibility = View.VISIBLE
                 val updatedTime = departures.map { it.cachedAtMillis }.maxOrNull() ?: 0L
                 offlineIndicator.text = if (updatedTime > 0) {
-                    "Offline · ${CountdownFormatter.formatUpdatedTime(updatedTime)}"
+                    itemView.context.getString(R.string.offline_since, CountdownFormatter.formatUpdatedTime(updatedTime))
                 } else {
-                    "Offline"
+                    itemView.context.getString(R.string.offline)
                 }
             } else {
                 offlineIndicator.visibility = View.GONE
@@ -169,7 +169,7 @@ class DepartureGroupAdapter(
 
             val details = mutableListOf<String>()
             if (!stop.platformLines.isNullOrBlank()) {
-                details.add("Lines: ${stop.platformLines}")
+                details.add(itemView.context.getString(R.string.lines_format, stop.platformLines))
             }
             details.add("Steig ${stop.direction ?: "?"} (RBL ${stop.rblNumber})")
             rblText.text = details.joinToString(" · ")
@@ -187,23 +187,23 @@ class DepartureGroupAdapter(
             }
             if (matchingDisruptions.isNotEmpty()) {
                 val primary = matchingDisruptions.first()
-                val baseTitle = primary.title ?: primary.description ?: "Service alert on this line"
+                val baseTitle = primary.title ?: primary.description ?: itemView.context.getString(R.string.alert_default_title)
                 disruptionBanner.visibility = View.VISIBLE
                 disruptionText.text = if (matchingDisruptions.size > 1) {
-                    "$baseTitle (+${matchingDisruptions.size - 1} more)"
+                    itemView.context.getString(R.string.alert_more, baseTitle, matchingDisruptions.size - 1)
                 } else {
                     baseTitle
                 }
                 disruptionBanner.setOnClickListener {
                     val fullMessage = matchingDisruptions.joinToString("\n\n") { item ->
                         val header = item.title?.takeIf { it.isNotBlank() }
-                        val body = item.description?.takeIf { it.isNotBlank() } ?: "Traffic notice from Wiener Linien"
+                        val body = item.description?.takeIf { it.isNotBlank() } ?: itemView.context.getString(R.string.alert_default_body)
                         if (matchingDisruptions.size > 1 && header != null) "• $header\n$body" else body
                     }
                     MaterialAlertDialogBuilder(itemView.context)
-                        .setTitle(if (matchingDisruptions.size == 1) (primary.title ?: "Service Alert") else "Service Alerts (${matchingDisruptions.size})")
+                        .setTitle(if (matchingDisruptions.size == 1) (primary.title ?: itemView.context.getString(R.string.alert_single)) else itemView.context.getString(R.string.alert_multiple, matchingDisruptions.size))
                         .setMessage(fullMessage)
-                        .setPositiveButton("OK", null)
+                        .setPositiveButton(android.R.string.ok, null)
                         .show()
                 }
             } else {
@@ -219,7 +219,7 @@ class DepartureGroupAdapter(
                         it.setOnClickListener(null)
                     }
                     noDataText.visibility = View.VISIBLE
-                    noDataText.text = "Fetching departures…"
+                    noDataText.text = itemView.context.getString(R.string.fetching_departures)
                 }
                 DisplayState.NO_DEPARTURES -> {
                     depViews.forEach {
@@ -227,7 +227,7 @@ class DepartureGroupAdapter(
                         it.setOnClickListener(null)
                     }
                     noDataText.visibility = View.VISIBLE
-                    noDataText.text = "No departures for this stop"
+                    noDataText.text = itemView.context.getString(R.string.no_departures_stop)
                 }
                 DisplayState.LINE_NOT_RUNNING -> {
                     depViews.forEach {
@@ -236,9 +236,9 @@ class DepartureGroupAdapter(
                     }
                     noDataText.visibility = View.VISIBLE
                     noDataText.text = if (!stop.lineName.isNullOrBlank()) {
-                        "Line ${stop.lineName} not currently running"
+                        itemView.context.getString(R.string.line_not_running, stop.lineName)
                     } else {
-                        "No matching departures right now"
+                        itemView.context.getString(R.string.no_matching_departures)
                     }
                 }
                 DisplayState.HAS_DATA -> {

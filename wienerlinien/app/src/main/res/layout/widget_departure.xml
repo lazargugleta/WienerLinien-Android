@@ -57,7 +57,7 @@
                 android:layout_height="28dp"
                 android:src="@drawable/ic_refresh"
                 android:padding="3dp"
-                android:contentDescription="Refresh" />
+                android:contentDescription="@string/refresh" />
 
         </LinearLayout>
 
@@ -124,7 +124,7 @@
             android:layout_marginEnd="8dp"
             android:src="@drawable/bg_realtime_dot_widget"
             android:visibility="invisible"
-            android:contentDescription="Realtime" />
+            android:contentDescription="@string/realtime" />
 
         <TextView
             android:id="@+id/widgetDep1Time"
@@ -177,7 +177,7 @@
             android:layout_marginEnd="8dp"
             android:src="@drawable/bg_realtime_dot_widget"
             android:visibility="invisible"
-            android:contentDescription="Realtime" />
+            android:contentDescription="@string/realtime" />
 
         <TextView
             android:id="@+id/widgetDep2Time"
@@ -230,7 +230,7 @@
             android:layout_marginEnd="8dp"
             android:src="@drawable/bg_realtime_dot_widget"
             android:visibility="invisible"
-            android:contentDescription="Realtime" />
+            android:contentDescription="@string/realtime" />
 
         <TextView
             android:id="@+id/widgetDep3Time"
@@ -254,7 +254,7 @@
         android:visibility="gone">
         <TextView android:id="@+id/widgetDep4Line" android:layout_width="44dp" android:layout_height="26dp" android:gravity="center" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="@drawable/bg_widget_line_chip" android:fontFamily="sans-serif-medium" />
         <TextView android:id="@+id/widgetDep4Direction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:textSize="13sp" android:textColor="#DDFFFFFF" android:fontFamily="sans-serif" android:maxLines="1" android:ellipsize="end" />
-        <ImageView android:id="@+id/widgetDep4Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="Realtime" />
+        <ImageView android:id="@+id/widgetDep4Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="@string/realtime" />
         <TextView android:id="@+id/widgetDep4Time" android:layout_width="56dp" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:gravity="end" />
     </LinearLayout>
 
@@ -268,7 +268,7 @@
         android:visibility="gone">
         <TextView android:id="@+id/widgetDep5Line" android:layout_width="44dp" android:layout_height="26dp" android:gravity="center" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="@drawable/bg_widget_line_chip" android:fontFamily="sans-serif-medium" />
         <TextView android:id="@+id/widgetDep5Direction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:textSize="13sp" android:textColor="#DDFFFFFF" android:fontFamily="sans-serif" android:maxLines="1" android:ellipsize="end" />
-        <ImageView android:id="@+id/widgetDep5Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="Realtime" />
+        <ImageView android:id="@+id/widgetDep5Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="@string/realtime" />
         <TextView android:id="@+id/widgetDep5Time" android:layout_width="56dp" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:gravity="end" />
     </LinearLayout>
 
@@ -282,7 +282,7 @@
         android:visibility="gone">
         <TextView android:id="@+id/widgetDep6Line" android:layout_width="44dp" android:layout_height="26dp" android:gravity="center" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="@drawable/bg_widget_line_chip" android:fontFamily="sans-serif-medium" />
         <TextView android:id="@+id/widgetDep6Direction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:textSize="13sp" android:textColor="#DDFFFFFF" android:fontFamily="sans-serif" android:maxLines="1" android:ellipsize="end" />
-        <ImageView android:id="@+id/widgetDep6Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="Realtime" />
+        <ImageView android:id="@+id/widgetDep6Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="@string/realtime" />
         <TextView android:id="@+id/widgetDep6Time" android:layout_width="56dp" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:gravity="end" />
     </LinearLayout>
 
@@ -296,7 +296,7 @@
         android:visibility="gone">
         <TextView android:id="@+id/widgetDep7Line" android:layout_width="44dp" android:layout_height="26dp" android:gravity="center" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="@drawable/bg_widget_line_chip" android:fontFamily="sans-serif-medium" />
         <TextView android:id="@+id/widgetDep7Direction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:textSize="13sp" android:textColor="#DDFFFFFF" android:fontFamily="sans-serif" android:maxLines="1" android:ellipsize="end" />
-        <ImageView android:id="@+id/widgetDep7Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="Realtime" />
+        <ImageView android:id="@+id/widgetDep7Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="@string/realtime" />
         <TextView android:id="@+id/widgetDep7Time" android:layout_width="56dp" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:gravity="end" />
     </LinearLayout>
 
@@ -310,7 +310,7 @@
         android:visibility="gone">
         <TextView android:id="@+id/widgetDep8Line" android:layout_width="44dp" android:layout_height="26dp" android:gravity="center" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="@drawable/bg_widget_line_chip" android:fontFamily="sans-serif-medium" />
         <TextView android:id="@+id/widgetDep8Direction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:textSize="13sp" android:textColor="#DDFFFFFF" android:fontFamily="sans-serif" android:maxLines="1" android:ellipsize="end" />
-        <ImageView android:id="@+id/widgetDep8Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="Realtime" />
+        <ImageView android:id="@+id/widgetDep8Realtime" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="8dp" android:src="@drawable/bg_realtime_dot_widget" android:visibility="invisible" android:contentDescription="@string/realtime" />
         <TextView android:id="@+id/widgetDep8Time" android:layout_width="56dp" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:gravity="end" />
     </LinearLayout>
 

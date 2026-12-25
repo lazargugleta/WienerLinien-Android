@@ -13,7 +13,7 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Configure Widget"
+            app:title="@string/widget_configure_title"
             app:titleTextAppearance="@style/ToolbarTitle" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -32,7 +32,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Choose stops to show in the widget."
+                android:text="@string/widget_choose"
                 android:textSize="15sp"
                 android:textColor="@color/text_secondary"
                 android:fontFamily="sans-serif"
@@ -44,7 +44,7 @@
                 android:id="@+id/savedStopsTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="QUICK ADD FROM SAVED"
+                android:text="@string/widget_quick_add"
                 android:textSize="11sp"
                 android:textColor="@color/text_tertiary"
                 android:fontFamily="sans-serif-medium"
@@ -65,7 +65,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="SEARCH FOR STOP"
+                android:text="@string/widget_search"
                 android:textSize="11sp"
                 android:textColor="@color/text_tertiary"
                 android:fontFamily="sans-serif-medium"
@@ -92,7 +92,7 @@
                     android:id="@+id/searchInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Search stop name…"
+                    android:hint="@string/search_stop_hint"
                     android:inputType="textCapWords"
                     android:textSize="16sp"
                     android:fontFamily="sans-serif"
@@ -174,7 +174,7 @@
                         android:id="@+id/linesHeading"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="LINES AT THIS PLATFORM (tap to filter)"
+                        android:text="@string/lines_at_platform"
                         android:textSize="11sp"
                         android:textColor="@color/text_tertiary"
                         android:fontFamily="sans-serif-medium"
@@ -224,7 +224,7 @@
                             android:id="@+id/lineFilterInput"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Filter by line (optional)"
+                            android:hint="@string/widget_line_filter"
                             android:textSize="14sp"
                             android:textColor="@color/text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
@@ -235,7 +235,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="end"
                         android:layout_marginTop="12dp"
-                        android:text="Add Station to Widget"
+                        android:text="@string/widget_add_station"
                         app:backgroundTint="@color/accent"
                         android:textColor="@color/white"
                         app:cornerRadius="10dp" />
@@ -247,7 +247,7 @@
                 android:id="@+id/selectedStopsTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="CURRENT SELECTION"
+                android:text="@string/widget_selection"
                 android:textSize="11sp"
                 android:textColor="@color/text_tertiary"
                 android:fontFamily="sans-serif-medium"
@@ -276,7 +276,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="DEPARTURES PER STATION"
+                    android:text="@string/widget_departures_per_station"
                     android:textSize="11sp"
                     android:textColor="@color/text_tertiary"
                     android:fontFamily="sans-serif-medium"
@@ -314,7 +314,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="WIDGET DISPLAY MODE"
+                    android:text="@string/widget_display_mode"
                     android:textSize="11sp"
                     android:textColor="@color/text_tertiary"
                     android:fontFamily="sans-serif-medium"
@@ -336,7 +336,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Grouped by Station"
+                        android:text="@string/widget_grouped"
                         android:textSize="12sp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -345,7 +345,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Sorted by Time"
+                        android:text="@string/widget_sorted"
                         android:textSize="12sp" />
 
                 </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -354,7 +354,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="WIDGET BACKGROUND OPACITY"
+                    android:text="@string/widget_opacity"
                     android:textSize="11sp"
                     android:textColor="@color/text_tertiary"
                     android:fontFamily="sans-serif-medium"
@@ -376,7 +376,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Solid (100%)"
+                        android:text="@string/widget_solid"
                         android:textSize="12sp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -385,7 +385,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Glass (60%)"
+                        android:text="@string/widget_glass"
                         android:textSize="12sp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -394,7 +394,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Clear (20%)"
+                        android:text="@string/widget_clear"
                         android:textSize="12sp" />
 
                 </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -416,7 +416,7 @@
             android:id="@+id/saveWidgetBtn"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="Finish &amp; Add Widget"
+            android:text="@string/widget_finish"
             android:textSize="16sp"
             android:fontFamily="sans-serif-medium"
             android:textStyle="bold"

@@ -34,10 +34,10 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Departure Reminders",
+            context.getString(R.string.reminder_channel),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifies you ahead of upcoming train, tram, and bus departures"
+            description = context.getString(R.string.reminder_channel_description)
             enableVibration(true)
         }
         notificationManager.createNotificationChannel(channel)
@@ -52,12 +52,8 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = "🚇 $line to $destination"
-        val message = if (stop.isNotBlank()) {
-            "Departs from $stop in $minutes min! Time to head out."
-        } else {
-            "Departs in $minutes min! Time to head out."
-        }
+        val title = context.getString(R.string.reminder_notification_title, line, destination)
+        val message = context.getString(R.string.reminder_notification_text, stop, minutes)
 
         val speaks = SpokenReminder.isEnabled(context) && SpokenReminder.isAvailable(context, line, minutes)
 

@@ -24,13 +24,6 @@ object DepartureAlarmManager {
     internal fun exactAlarmsAllowed(sdkInt: Int, permissionGranted: Boolean): Boolean =
         sdkInt < Build.VERSION_CODES.S || permissionGranted
 
-    internal fun reminderSnackbarText(minutesBefore: Int, exact: Boolean): String =
-        if (exact) {
-            "⏰ Alarm set for $minutesBefore min before departure"
-        } else {
-            "⏰ Alarm set for $minutesBefore min before departure, but it may be late. Allow exact alarms for on-time reminders."
-        }
-
     /**
      * Identifies a trip by its planned time, which stays the same while the countdown changes.
      * A second reminder for one trip replaces the first, and other trips keep their own reminder.

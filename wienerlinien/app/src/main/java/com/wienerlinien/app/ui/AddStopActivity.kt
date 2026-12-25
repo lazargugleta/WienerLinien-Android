@@ -63,7 +63,7 @@ class AddStopActivity : AppCompatActivity() {
         setupSearchInput()
         setupLineFilterWatcher()
         setupSaveButton()
-        if (editingStopId != null) binding.saveBtn.text = "Save Changes"
+        if (editingStopId != null) binding.saveBtn.text = getString(R.string.save_changes)
         if (savedInstanceState?.containsKey("selection") == true) return
 
         if (editingStopId != null) {
@@ -105,7 +105,7 @@ class AddStopActivity : AppCompatActivity() {
     private fun setupToolbar() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = if (editingStopId != null) "Edit Stop" else "Add Stop"
+        supportActionBar?.title = if (editingStopId != null) getString(R.string.edit_stop) else getString(R.string.add_stop)
         binding.toolbar.setNavigationOnClickListener { finish() }
     }
 
@@ -151,7 +151,7 @@ class AddStopActivity : AppCompatActivity() {
 
         val details = mutableListOf<String>()
         if (!servedLines.isNullOrBlank()) {
-            details.add("Lines: $servedLines")
+            details.add(getString(R.string.lines_format, servedLines))
         }
         details.add("Steig ${platform ?: "?"} (RBL $rbl)")
         binding.selectedRbl.text = details.joinToString(" · ")
@@ -187,7 +187,7 @@ class AddStopActivity : AppCompatActivity() {
         // 1. "All Lines" chip
         val isAllSelected = activeFilter.isNullOrBlank()
         val allChip = TextView(this).apply {
-            text = "All Lines"
+            text = getString(R.string.all_lines)
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
@@ -324,7 +324,7 @@ class AddStopActivity : AppCompatActivity() {
     private fun setupSaveButton() {
         binding.saveBtn.setOnClickListener {
             val rbl = selectedRbl ?: run {
-                Toast.makeText(this, "Please select a stop first", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.select_stop_first), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -371,10 +371,10 @@ class AddStopActivity : AppCompatActivity() {
                     }
                 } catch (e: android.database.sqlite.SQLiteException) {
                     binding.saveBtn.isEnabled = true
-                    Toast.makeText(this@AddStopActivity, "Could not save stop. Please retry.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@AddStopActivity, getString(R.string.stop_save_failed), Toast.LENGTH_LONG).show()
                     return@launch
                 }
-                val message = if (editingStopId != null) "Stop updated!" else "Stop added!"
+                val message = if (editingStopId != null) getString(R.string.stop_updated) else getString(R.string.stop_added)
                 Toast.makeText(this@AddStopActivity, message, Toast.LENGTH_SHORT).show()
                 DepartureWidgetProvider.updateAllWidgets(this@AddStopActivity, forceRefresh = false)
                 finish()

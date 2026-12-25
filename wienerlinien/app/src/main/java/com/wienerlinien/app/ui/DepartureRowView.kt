@@ -74,6 +74,6 @@ class DepartureRowView @JvmOverloads constructor(
         }
 
         // Countdown minutes
-        countdownText.text = CountdownFormatter.formatCountdown(item.countdown)
+        countdownText.text = CountdownFormatter.formatCountdown(item.countdown, context.getString(R.string.now))
     }
 }

@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.google.gson.Gson
 import com.wienerlinien.app.BuildConfig
+import com.wienerlinien.app.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -197,7 +198,7 @@ class AppUpdateManager(private val context: Context) {
         if (!context.packageManager.canRequestPackageInstalls()) {
             Toast.makeText(
                 context,
-                "Allow 'Install unknown apps' for Wiener Linien, then retry update",
+                context.getString(R.string.update_allow_install),
                 Toast.LENGTH_LONG
             ).show()
             val settingsIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
