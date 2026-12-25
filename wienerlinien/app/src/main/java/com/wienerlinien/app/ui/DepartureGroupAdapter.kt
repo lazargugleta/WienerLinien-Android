@@ -5,6 +5,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -12,7 +13,10 @@ import com.wienerlinien.app.R
 import com.wienerlinien.app.model.DepartureItem
 import com.wienerlinien.app.model.SavedStop
 import com.wienerlinien.app.model.TrafficInfoItem
+import com.wienerlinien.app.model.disruptionsForStop
 import com.wienerlinien.app.model.filterDeparturesForStop
+import com.wienerlinien.app.model.isLift
+import com.wienerlinien.app.model.servedLines
 
 /**
  * Shows one card per saved stop, with up to 4 departure rows inside.
@@ -159,51 +163,54 @@ class DepartureGroupAdapter(
                 offlineIndicator.visibility = View.VISIBLE
                 val updatedTime = departures.map { it.cachedAtMillis }.maxOrNull() ?: 0L
                 offlineIndicator.text = if (updatedTime > 0) {
-                    "Offline · ${CountdownFormatter.formatUpdatedTime(updatedTime)}"
+                    itemView.context.getString(R.string.offline_since, CountdownFormatter.formatUpdatedTime(updatedTime))
                 } else {
-                    "Offline"
+                    itemView.context.getString(R.string.offline)
                 }
             } else {
                 offlineIndicator.visibility = View.GONE
             }
 
             val details = mutableListOf<String>()
+            // First, because a long list of lines cuts off the end
+            if (stop.walkMinutes > 0) {
+                details.add(itemView.context.getString(R.string.walk_format, stop.walkMinutes))
+            }
             if (!stop.platformLines.isNullOrBlank()) {
-                details.add("Lines: ${stop.platformLines}")
+                details.add(itemView.context.getString(R.string.lines_format, stop.platformLines))
             }
             details.add("Steig ${stop.direction ?: "?"} (RBL ${stop.rblNumber})")
             rblText.text = details.joinToString(" · ")
 
             // Service Disruptions / Alerts matching this stop or its lines
-            val stopLines = (stop.platformLines?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()) +
-                    listOfNotNull(stop.lineName) +
-                    departures.map { it.lineName }
-            val matchingDisruptions = currentDisruptions.filter { disruption ->
-                val matchesLine = disruption.relatedLines?.any { relLine ->
-                    stopLines.any { it.equals(relLine, ignoreCase = true) }
-                } == true
-                val matchesStop = disruption.relatedStops?.contains(stop.rblNumber) == true
-                matchesLine || matchesStop
-            }
+            val stopLines = stop.servedLines() + listOfNotNull(stop.lineName) + departures.map { it.lineName }
+            val matchingDisruptions = disruptionsForStop(currentDisruptions, stop.rblNumber, stopLines)
             if (matchingDisruptions.isNotEmpty()) {
                 val primary = matchingDisruptions.first()
-                val baseTitle = primary.title ?: primary.description ?: "Service alert on this line"
+                val baseTitle = disruptionTitle(primary)
                 disruptionBanner.visibility = View.VISIBLE
                 disruptionText.text = if (matchingDisruptions.size > 1) {
-                    "$baseTitle (+${matchingDisruptions.size - 1} more)"
+                    itemView.context.getString(R.string.alert_more, baseTitle, matchingDisruptions.size - 1)
                 } else {
                     baseTitle
                 }
                 disruptionBanner.setOnClickListener {
+                    val context = itemView.context
                     val fullMessage = matchingDisruptions.joinToString("\n\n") { item ->
-                        val header = item.title?.takeIf { it.isNotBlank() }
-                        val body = item.description?.takeIf { it.isNotBlank() } ?: "Traffic notice from Wiener Linien"
-                        if (matchingDisruptions.size > 1 && header != null) "• $header\n$body" else body
+                        val header = disruptionTitle(item)
+                        val body = disruptionBody(item)
+                        if (matchingDisruptions.size > 1 && header != body) "• $header\n$body" else body
                     }
-                    MaterialAlertDialogBuilder(itemView.context)
-                        .setTitle(if (matchingDisruptions.size == 1) (primary.title ?: "Service Alert") else "Service Alerts (${matchingDisruptions.size})")
+                    val dialogTitle = when {
+                        matchingDisruptions.size > 1 -> context.getString(R.string.alert_multiple, matchingDisruptions.size)
+                        // Stop notices repeat their title as the text
+                        baseTitle == fullMessage -> context.getString(R.string.alert_single)
+                        else -> baseTitle
+                    }
+                    MaterialAlertDialogBuilder(context)
+                        .setTitle(dialogTitle)
                         .setMessage(fullMessage)
-                        .setPositiveButton("OK", null)
+                        .setPositiveButton(android.R.string.ok, null)
                         .show()
                 }
             } else {
@@ -219,7 +226,7 @@ class DepartureGroupAdapter(
                         it.setOnClickListener(null)
                     }
                     noDataText.visibility = View.VISIBLE
-                    noDataText.text = "Fetching departures…"
+                    noDataText.text = itemView.context.getString(R.string.fetching_departures)
                 }
                 DisplayState.NO_DEPARTURES -> {
                     depViews.forEach {
@@ -227,7 +234,7 @@ class DepartureGroupAdapter(
                         it.setOnClickListener(null)
                     }
                     noDataText.visibility = View.VISIBLE
-                    noDataText.text = "No departures for this stop"
+                    noDataText.text = itemView.context.getString(R.string.no_departures_stop)
                 }
                 DisplayState.LINE_NOT_RUNNING -> {
                     depViews.forEach {
@@ -236,9 +243,9 @@ class DepartureGroupAdapter(
                     }
                     noDataText.visibility = View.VISIBLE
                     noDataText.text = if (!stop.lineName.isNullOrBlank()) {
-                        "Line ${stop.lineName} not currently running"
+                        itemView.context.getString(R.string.line_not_running, stop.lineName)
                     } else {
-                        "No matching departures right now"
+                        itemView.context.getString(R.string.no_matching_departures)
                     }
                 }
                 DisplayState.HAS_DATA -> {
@@ -248,6 +255,13 @@ class DepartureGroupAdapter(
                             val dep = departures[index]
                             view.visibility = View.VISIBLE
                             view.bind(dep)
+                            // Dim departures that leave before the user can walk to the stop
+                            val tooLate = dep.countdown < stop.walkMinutes
+                            view.alpha = if (tooLate) 0.45f else 1f
+                            ViewCompat.setStateDescription(
+                                view,
+                                if (tooLate) itemView.context.getString(R.string.walk_too_late) else null
+                            )
                             view.setOnClickListener {
                                 onDepartureClick?.invoke(dep, stop)
                             }
@@ -258,6 +272,27 @@ class DepartureGroupAdapter(
                     }
                 }
             }
+        }
+
+        private fun disruptionTitle(item: TrafficInfoItem): String {
+            val title = item.title?.takeIf { it.isNotBlank() } ?: item.description?.takeIf { it.isNotBlank() }
+            return when {
+                title == null -> itemView.context.getString(R.string.alert_default_title)
+                item.isLift -> itemView.context.getString(R.string.lift_out_of_service, title)
+                else -> title
+            }
+        }
+
+        private fun disruptionBody(item: TrafficInfoItem): String {
+            val details = item.attributes.takeIf { item.isLift }
+            val period = if (details?.outFrom != null && details.outUntil != null) {
+                itemView.context.getString(R.string.lift_period, details.outFrom, details.outUntil)
+            } else {
+                null
+            }
+            return listOfNotNull(item.description, details?.reason, period).filter { it.isNotBlank() }
+                .joinToString("\n")
+                .ifEmpty { itemView.context.getString(R.string.alert_default_body) }
         }
     }
 }

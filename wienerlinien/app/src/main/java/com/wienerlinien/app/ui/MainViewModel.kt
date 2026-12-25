@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
+import com.wienerlinien.app.R
 import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.model.*
 import com.wienerlinien.app.util.StopSearchUtil
@@ -24,8 +25,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _isLoading = MutableLiveData(false)
     val isLoading: LiveData<Boolean> = _isLoading
 
-    private val _error = MutableLiveData<String?>()
-    val error: LiveData<String?> = _error
+    private val _error = MutableLiveData<Int?>()
+    val error: LiveData<Int?> = _error
 
     private val _lastUpdated = MutableLiveData<Long>(0)
     val lastUpdated: LiveData<Long> = _lastUpdated
@@ -130,7 +131,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _departures.value = allItems.groupBy { it.rbl }
                 val isOffline = allItems.any { it.isCached }
                 if (isOffline) {
-                    _error.value = "Offline. Showing cached departures."
+                    _error.value = R.string.error_offline_cached
                     val lastUpdatedMillis = allItems.maxOfOrNull { it.cachedAtMillis } ?: System.currentTimeMillis()
                     _lastUpdated.value = lastUpdatedMillis
                 } else {
@@ -141,7 +142,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             result.onFailure {
                 _departures.value = emptyMap()
                 _lastUpdated.value = 0
-                _error.value = "Departures unavailable. Check your connection and retry."
+                _error.value = R.string.error_departures
             }
         } finally {
             _isLoading.value = false

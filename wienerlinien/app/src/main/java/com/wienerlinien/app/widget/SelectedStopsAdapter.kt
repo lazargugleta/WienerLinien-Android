@@ -29,9 +29,9 @@ class SelectedStopsAdapter(
         val item = items[position]
         holder.name.text = item.customLabel.takeIf { it.isNotBlank() } ?: item.stopName
         holder.detail.text = if (item.lineName.isNotBlank()) {
-            "Line ${item.lineName} · RBL ${item.rblNumber}"
+            holder.itemView.context.getString(R.string.widget_line_rbl, item.lineName, item.rblNumber)
         } else {
-            "All lines · RBL ${item.rblNumber}"
+            holder.itemView.context.getString(R.string.widget_all_lines_rbl, item.rblNumber)
         }
         holder.removeBtn.setOnClickListener {
             val adapterPos = holder.bindingAdapterPosition

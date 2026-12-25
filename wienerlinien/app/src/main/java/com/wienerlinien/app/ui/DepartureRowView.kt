@@ -23,6 +23,8 @@ class DepartureRowView @JvmOverloads constructor(
     private val timeText: TextView
     private val liveBadge: TextView
     private val scheduledBadge: TextView
+    private val stepFreeIcon: ImageView
+    private val trafficJamIcon: ImageView
     private val realtimeDot: View
     private val countdownText: TextView
 
@@ -34,6 +36,8 @@ class DepartureRowView @JvmOverloads constructor(
         timeText = findViewById(R.id.timeText)
         liveBadge = findViewById(R.id.liveBadge)
         scheduledBadge = findViewById(R.id.scheduledBadge)
+        stepFreeIcon = findViewById(R.id.stepFreeIcon)
+        trafficJamIcon = findViewById(R.id.trafficJamIcon)
         realtimeDot = findViewById(R.id.realtimeDot)
         countdownText = findViewById(R.id.countdownText)
         orientation = HORIZONTAL
@@ -73,7 +77,10 @@ class DepartureRowView @JvmOverloads constructor(
             realtimeDot.visibility = View.INVISIBLE
         }
 
+        stepFreeIcon.visibility = if (item.isBarrierFree) View.VISIBLE else View.GONE
+        trafficJamIcon.visibility = if (item.hasTrafficJam) View.VISIBLE else View.GONE
+
         // Countdown minutes
-        countdownText.text = CountdownFormatter.formatCountdown(item.countdown)
+        countdownText.text = CountdownFormatter.formatCountdown(item.countdown, context.getString(R.string.now))
     }
 }

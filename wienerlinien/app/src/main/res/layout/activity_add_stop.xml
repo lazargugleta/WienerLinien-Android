@@ -10,7 +10,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:title="Add Stop"
+        app:title="@string/add_stop"
         app:titleTextAppearance="@style/ToolbarTitle"
         android:background="@color/background"
         app:navigationIconTint="@color/accent" />
@@ -30,7 +30,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="STOP"
+                android:text="@string/label_stop"
                 android:textSize="12sp"
                 android:textColor="@color/text_tertiary"
                 android:fontFamily="sans-serif"
@@ -58,7 +58,7 @@
                     android:id="@+id/searchInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Search stop name…"
+                    android:hint="@string/search_stop_hint"
                     android:inputType="textCapWords"
                     android:textSize="16sp"
                     android:fontFamily="sans-serif"
@@ -81,7 +81,7 @@
                 android:id="@+id/noResultsText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="No stops found"
+                android:text="@string/no_stops_found"
                 android:textSize="14sp"
                 android:textColor="@color/text_tertiary"
                 android:fontFamily="sans-serif"
@@ -164,7 +164,7 @@
                         android:id="@+id/linesHeading"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="LINES AT THIS PLATFORM (tap to filter)"
+                        android:text="@string/lines_at_platform"
                         android:textSize="11sp"
                         android:textColor="@color/text_tertiary"
                         android:fontFamily="sans-serif-medium"
@@ -210,7 +210,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="LINE FILTER (optional)"
+                    android:text="@string/label_line_filter"
                     android:textSize="12sp"
                     android:textColor="@color/text_tertiary"
                     android:fontFamily="sans-serif"
@@ -231,13 +231,13 @@
                     app:hintTextColor="@color/text_tertiary"
                     app:boxStrokeWidth="0dp"
                     app:boxStrokeWidthFocused="0dp"
-                    app:helperText="e.g. U1, D, 13A — leave blank to show all lines">
+                    app:helperText="@string/line_name_help">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/lineNameInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Line name"
+                        android:hint="@string/line_name"
                         android:inputType="textCapCharacters"
                         android:textSize="16sp"
                         android:fontFamily="sans-serif"
@@ -248,7 +248,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="CUSTOM LABEL (optional)"
+                    android:text="@string/label_custom_label"
                     android:textSize="12sp"
                     android:textColor="@color/text_tertiary"
                     android:fontFamily="sans-serif"
@@ -269,13 +269,13 @@
                     app:hintTextColor="@color/text_tertiary"
                     app:boxStrokeWidth="0dp"
                     app:boxStrokeWidthFocused="0dp"
-                    app:helperText="How this stop appears on your screen">
+                    app:helperText="@string/custom_label_help">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/customLabelInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="e.g. Home stop"
+                        android:hint="@string/custom_label_hint"
                         android:inputType="textCapSentences"
                         android:textSize="16sp"
                         android:fontFamily="sans-serif"
@@ -286,7 +286,46 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="SHOW DEPARTURES"
+                    android:text="@string/label_walk_minutes"
+                    android:textSize="12sp"
+                    android:textColor="@color/text_tertiary"
+                    android:fontFamily="sans-serif"
+                    android:letterSpacing="0.08"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="8dp"
+                    android:paddingHorizontal="4dp" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    style="@style/Widget.Material3.TextInputLayout.FilledBox"
+                    app:boxCornerRadiusTopStart="12dp"
+                    app:boxCornerRadiusTopEnd="12dp"
+                    app:boxCornerRadiusBottomStart="12dp"
+                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxBackgroundColor="@color/surface"
+                    app:hintTextColor="@color/text_tertiary"
+                    app:boxStrokeWidth="0dp"
+                    app:boxStrokeWidthFocused="0dp"
+                    app:helperText="@string/walk_minutes_help">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/walkMinutesInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/walk_minutes_hint"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:textSize="16sp"
+                        android:fontFamily="sans-serif"
+                        android:textColor="@color/text_primary" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_show_departures"
                     android:textSize="12sp"
                     android:textColor="@color/text_tertiary"
                     android:fontFamily="sans-serif"
@@ -336,7 +375,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="COMMUTE PROFILE (optional)"
+                    android:text="@string/label_commute"
                     android:textSize="12sp"
                     android:textColor="@color/text_tertiary"
                     android:fontFamily="sans-serif"
@@ -355,7 +394,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🏠 Home Station"
+                        android:text="@string/home_station"
                         android:checkable="true" />
 
                     <com.google.android.material.chip.Chip
@@ -363,7 +402,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="💼 Work Station"
+                        android:text="@string/work_station"
                         android:checkable="true" />
 
                 </com.google.android.material.chip.ChipGroup>
@@ -373,7 +412,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="28dp"
-                    android:text="Add Stop"
+                    android:text="@string/add_stop"
                     android:textSize="16sp"
                     android:fontFamily="sans-serif-medium"
                     android:textStyle="bold"

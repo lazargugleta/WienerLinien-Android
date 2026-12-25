@@ -144,6 +144,17 @@ class RoomChallengeTest {
         assertThat(executed[1]).contains("ALTER TABLE `saved_stops` ADD COLUMN `isWork` INTEGER NOT NULL DEFAULT 0")
     }
 
+    @Test
+    fun migration5To6_addsTheWalkingTime() {
+        val db = mock<SupportSQLiteDatabase>()
+        AppDatabase.MIGRATION_5_6.migrate(db)
+
+        assertThat(AppDatabase.MIGRATION_5_6.startVersion).isEqualTo(5)
+        assertThat(AppDatabase.MIGRATION_5_6.endVersion).isEqualTo(6)
+        org.mockito.kotlin.verify(db)
+            .execSQL("ALTER TABLE `saved_stops` ADD COLUMN `walkMinutes` INTEGER NOT NULL DEFAULT 0")
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // 2. Concurrency & Transaction Safety in DepartureDao
     // ══════════════════════════════════════════════════════════════════════════

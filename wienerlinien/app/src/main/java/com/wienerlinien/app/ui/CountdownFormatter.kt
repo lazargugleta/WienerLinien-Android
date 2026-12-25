@@ -10,9 +10,9 @@ object CountdownFormatter {
      * Formats integer countdown minutes into display text.
      * Examples: 0 -> "now", 1 -> "1 min", 5 -> "5 min"
      */
-    fun formatCountdown(countdown: Int): String {
+    fun formatCountdown(countdown: Int, now: String): String {
         return when {
-            countdown <= 0 -> "now"
+            countdown <= 0 -> now
             countdown == 1 -> "1 min"
             else -> "$countdown min"
         }

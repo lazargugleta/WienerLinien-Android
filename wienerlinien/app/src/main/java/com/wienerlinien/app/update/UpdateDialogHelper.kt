@@ -32,10 +32,10 @@ object UpdateDialogHelper {
         val laterBtn: MaterialButton = view.findViewById(R.id.updateLaterBtn)
         val updateNowBtn: MaterialButton = view.findViewById(R.id.updateNowBtn)
 
-        titleView.text = "Update Available"
-        versionText.text = "Version ${updateInfo.versionName} is ready to install"
+        titleView.text = activity.getString(R.string.update_title)
+        versionText.text = activity.getString(R.string.update_ready, updateInfo.versionName)
         changelogView.text = updateInfo.changelog?.takeIf { it.isNotBlank() }
-            ?: "General improvements and bug fixes."
+            ?: activity.getString(R.string.update_default_changelog)
 
         val dialog = MaterialAlertDialogBuilder(activity)
             .setView(view)
@@ -52,12 +52,12 @@ object UpdateDialogHelper {
 
         updateNowBtn.setOnClickListener {
             updateNowBtn.isEnabled = false
-            updateNowBtn.text = "Downloading…"
+            updateNowBtn.text = activity.getString(R.string.update_button_downloading)
             laterBtn.isEnabled = false
             progressBar.isIndeterminate = true
             progressBar.visibility = View.VISIBLE
             statusText.visibility = View.VISIBLE
-            statusText.text = "Connecting…"
+            statusText.text = activity.getString(R.string.update_connecting)
 
             scope.launch {
                 val result = updateManager.downloadApk(updateInfo) { progress ->
@@ -66,13 +66,13 @@ object UpdateDialogHelper {
                         progressBar.isIndeterminate = false
                     }
                     progressBar.progress = progress
-                    statusText.text = "Downloading update… $progress%"
+                    statusText.text = activity.getString(R.string.update_progress, progress)
                 }
 
                 if (activity.isFinishing || activity.isDestroyed) return@launch
 
                 result.onSuccess { apkFile ->
-                    statusText.text = "Download complete. Starting install…"
+                    statusText.text = activity.getString(R.string.update_complete)
                     if (dialog.isShowing) {
                         dialog.dismiss()
                     }
@@ -81,11 +81,11 @@ object UpdateDialogHelper {
 
                 result.onFailure { error ->
                     progressBar.visibility = View.GONE
-                    statusText.text = "Download failed: ${error.message}"
+                    statusText.text = activity.getString(R.string.update_failed, error.message)
                     updateNowBtn.isEnabled = true
-                    updateNowBtn.text = "Retry"
+                    updateNowBtn.text = activity.getString(R.string.retry)
                     laterBtn.isEnabled = true
-                    Toast.makeText(activity, "Update download failed: ${error.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, activity.getString(R.string.update_failed, error.message), Toast.LENGTH_LONG).show()
                 }
             }
         }

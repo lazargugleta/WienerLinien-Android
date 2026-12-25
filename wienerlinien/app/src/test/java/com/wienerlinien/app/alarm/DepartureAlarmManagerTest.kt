@@ -15,6 +15,14 @@ class DepartureAlarmManagerTest {
     }
 
     @Test
+    fun reminderOptions_includeTheWalkingTimeOnce() {
+        assertThat(DepartureAlarmManager.reminderOptions(11, walkMinutes = 7)).containsExactly(1, 3, 5, 7, 10).inOrder()
+        assertThat(DepartureAlarmManager.reminderOptions(11, walkMinutes = 5)).containsExactly(1, 3, 5, 10).inOrder()
+        // Too late to walk there
+        assertThat(DepartureAlarmManager.reminderOptions(4, walkMinutes = 7)).containsExactly(1, 3).inOrder()
+    }
+
+    @Test
     fun computeLeadAndDelayMinutes_normalCase_subtractsLeadTime() {
         val (lead, delay) = DepartureAlarmManager.computeLeadAndDelayMinutes(countdownMinutes = 10, minutesBefore = 3)
         assertThat(lead).isEqualTo(3)
@@ -64,17 +72,6 @@ class DepartureAlarmManagerTest {
         assertThat(
             DepartureAlarmManager.exactAlarmsAllowed(Build.VERSION_CODES.UPSIDE_DOWN_CAKE, permissionGranted = false)
         ).isFalse()
-    }
-
-    @Test
-    fun reminderSnackbarText_warnsAboutLatenessOnlyWhenExactAlarmsAreBlocked() {
-        val exactText = DepartureAlarmManager.reminderSnackbarText(minutesBefore = 5, exact = true)
-        val inexactText = DepartureAlarmManager.reminderSnackbarText(minutesBefore = 5, exact = false)
-
-        assertThat(exactText).contains("5 min")
-        assertThat(exactText).doesNotContain("may be late")
-        assertThat(inexactText).startsWith(exactText)
-        assertThat(inexactText).contains("but it may be late. Allow exact alarms for on-time reminders.")
     }
 
     @Test

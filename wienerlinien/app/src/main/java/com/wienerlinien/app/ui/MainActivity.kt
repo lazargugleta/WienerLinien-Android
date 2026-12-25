@@ -25,6 +25,8 @@ import com.google.android.material.snackbar.Snackbar
 import com.wienerlinien.app.BuildConfig
 import com.wienerlinien.app.R
 import com.wienerlinien.app.alarm.DepartureAlarmManager
+import com.wienerlinien.app.alarm.DisruptionAlertWorker
+import com.wienerlinien.app.alarm.ReminderStore
 import com.wienerlinien.app.alarm.SpokenReminder
 import com.wienerlinien.app.databinding.ActivityMainBinding
 import com.wienerlinien.app.model.DepartureItem
@@ -60,7 +62,17 @@ class MainActivity : AppCompatActivity() {
         if (granted && pending != null) {
             showDepartureReminderDialog(pending.first, pending.second)
         } else if (!granted) {
-            Snackbar.make(binding.root, "Notification permission is required for departure alarms", Snackbar.LENGTH_LONG).show()
+            Snackbar.make(binding.root, getString(R.string.notification_permission_needed), Snackbar.LENGTH_LONG).show()
+        }
+    }
+
+    private val alertPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            setDisruptionAlerts(true)
+        } else {
+            Snackbar.make(binding.root, getString(R.string.disruption_alerts_permission), Snackbar.LENGTH_LONG).show()
         }
     }
 
@@ -88,7 +100,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     // Temporary nearby stop: save cleanly without distance suffix in customLabel
                     viewModel.saveStop(stop.copy(id = 0, customLabel = null))
-                    Snackbar.make(binding.root, "Added ${stop.stopName} to saved stops", Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.root, getString(R.string.stop_added_snackbar, stop.stopName), Snackbar.LENGTH_SHORT).show()
                 }
             },
             onStartDrag = { holder ->
@@ -164,8 +176,8 @@ class MainActivity : AppCompatActivity() {
         if (stop.id <= 0) return
         viewModel.deleteStop(stop)
         val stopLabel = stop.customLabel?.takeIf { it.isNotBlank() } ?: stop.stopName
-        Snackbar.make(binding.root, "Removed $stopLabel", Snackbar.LENGTH_LONG)
-            .setAction("UNDO") {
+        Snackbar.make(binding.root, getString(R.string.stop_removed_snackbar, stopLabel), Snackbar.LENGTH_LONG)
+            .setAction(getString(R.string.undo)) {
                 viewModel.saveStop(stop)
             }
             .show()
@@ -185,9 +197,9 @@ class MainActivity : AppCompatActivity() {
 
         // Error banner with retry
         viewModel.error.observe(this) { error ->
-            if (!error.isNullOrBlank()) {
+            if (error != null) {
                 binding.errorBannerContainer.visibility = View.VISIBLE
-                binding.errorBannerText.text = error
+                binding.errorBannerText.setText(error)
             } else {
                 binding.errorBannerContainer.visibility = View.GONE
             }
@@ -196,7 +208,7 @@ class MainActivity : AppCompatActivity() {
         viewModel.lastUpdated.observe(this) { timestamp ->
             if (timestamp > 0) {
                 val time = CountdownFormatter.formatUpdatedTime(timestamp)
-                binding.lastUpdatedText.text = "Updated $time"
+                binding.lastUpdatedText.text = getString(R.string.updated_at, time)
                 binding.lastUpdatedText.visibility = View.VISIBLE
             } else {
                 binding.lastUpdatedText.visibility = View.GONE
@@ -238,24 +250,24 @@ class MainActivity : AppCompatActivity() {
             binding.recyclerView.visibility = View.GONE
             when (filter) {
                 MainViewModel.FilterMode.HOME -> {
-                    binding.emptyStateTitle.text = "No Home station set"
-                    binding.emptyStateSubtitle.text = "Long-press a saved station or add one to tag it as Home."
-                    binding.emptyStateAddBtn.text = "Add Home Stop"
+                    binding.emptyStateTitle.text = getString(R.string.empty_home_title)
+                    binding.emptyStateSubtitle.text = getString(R.string.empty_home_subtitle)
+                    binding.emptyStateAddBtn.text = getString(R.string.empty_home_action)
                 }
                 MainViewModel.FilterMode.WORK -> {
-                    binding.emptyStateTitle.text = "No Work station set"
-                    binding.emptyStateSubtitle.text = "Long-press a saved station or add one to tag it as Work."
-                    binding.emptyStateAddBtn.text = "Add Work Stop"
+                    binding.emptyStateTitle.text = getString(R.string.empty_work_title)
+                    binding.emptyStateSubtitle.text = getString(R.string.empty_work_subtitle)
+                    binding.emptyStateAddBtn.text = getString(R.string.empty_work_action)
                 }
                 MainViewModel.FilterMode.NEARBY -> {
-                    binding.emptyStateTitle.text = "No nearby stations found"
-                    binding.emptyStateSubtitle.text = "Ensure GPS is active to find departures within walking distance."
-                    binding.emptyStateAddBtn.text = "Retry Location"
+                    binding.emptyStateTitle.text = getString(R.string.empty_nearby_title)
+                    binding.emptyStateSubtitle.text = getString(R.string.empty_nearby_subtitle)
+                    binding.emptyStateAddBtn.text = getString(R.string.empty_nearby_action)
                 }
                 MainViewModel.FilterMode.ALL -> {
-                    binding.emptyStateTitle.text = "No stops added yet"
-                    binding.emptyStateSubtitle.text = "Add your favorite Vienna U-Bahn, Tram, and Bus stops to see real-time departures."
-                    binding.emptyStateAddBtn.text = "Add a Stop"
+                    binding.emptyStateTitle.text = getString(R.string.empty_title)
+                    binding.emptyStateSubtitle.text = getString(R.string.empty_subtitle)
+                    binding.emptyStateAddBtn.text = getString(R.string.empty_action)
                 }
             }
         } else {
@@ -339,20 +351,20 @@ class MainActivity : AppCompatActivity() {
             // Unsaved nearby stop
             MaterialAlertDialogBuilder(this)
                 .setTitle(stop.stopName)
-                .setMessage("Save this nearby stop to your stations list?")
-                .setPositiveButton("Save Stop") { _, _ ->
+                .setMessage(getString(R.string.save_nearby_message))
+                .setPositiveButton(getString(R.string.save_stop)) { _, _ ->
                     viewModel.saveStop(stop.copy(id = 0, customLabel = null))
-                    Snackbar.make(binding.root, "Saved ${stop.stopName}", Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.root, getString(R.string.stop_saved_snackbar, stop.stopName), Snackbar.LENGTH_SHORT).show()
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(getString(R.string.cancel), null)
                 .show()
             return
         }
 
         val checkedItems = booleanArrayOf(stop.isHome, stop.isWork)
         val options = arrayOf(
-            "🏠 Home Station",
-            "💼 Work Station"
+            getString(R.string.home_station),
+            getString(R.string.work_station)
         )
 
         MaterialAlertDialogBuilder(this)
@@ -360,23 +372,23 @@ class MainActivity : AppCompatActivity() {
             .setMultiChoiceItems(options, checkedItems) { _, which, isChecked ->
                 checkedItems[which] = isChecked
             }
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(getString(R.string.save)) { _, _ ->
                 val newIsHome = checkedItems[0]
                 val newIsWork = checkedItems[1]
                 viewModel.updateStopCommute(stop.id, newIsHome, newIsWork)
                 val labels = mutableListOf<String>()
-                if (newIsHome) labels.add("Home 🏠")
-                if (newIsWork) labels.add("Work 💼")
-                val msg = if (labels.isNotEmpty()) "Set as ${labels.joinToString(" & ")}" else "Commute tags cleared"
+                if (newIsHome) labels.add(getString(R.string.home_chip))
+                if (newIsWork) labels.add(getString(R.string.work_chip))
+                val msg = if (labels.isNotEmpty()) getString(R.string.commute_set, labels.joinToString(" & ")) else getString(R.string.commute_cleared)
                 Snackbar.make(binding.root, msg, Snackbar.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
     private fun showDepartureReminderDialog(dep: DepartureItem, stop: SavedStop) {
         if (dep.countdown <= 1) {
-            Snackbar.make(binding.root, "${dep.lineName} to ${dep.towards} is arriving now!", Snackbar.LENGTH_SHORT).show()
+            Snackbar.make(binding.root, getString(R.string.arriving_now, dep.lineName, dep.towards), Snackbar.LENGTH_SHORT).show()
             return
         }
 
@@ -388,13 +400,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val options = DepartureAlarmManager.reminderOptions(dep.countdown)
-        val labels = options.map { "$it min before departure" }.toTypedArray()
+        val options = DepartureAlarmManager.reminderOptions(dep.countdown, stop.walkMinutes)
+        val labels = options.map {
+            getString(if (it == stop.walkMinutes) R.string.reminder_option_walk else R.string.reminder_option, it)
+        }.toTypedArray()
         val time = CountdownFormatter.formatClockTime(dep.departureTimeReal, dep.departureTimePlanned, dep.countdown)
 
         // AlertDialog replaces its option list when setMessage is used.
         MaterialAlertDialogBuilder(this)
-            .setTitle("Reminder · $time\n${dep.lineName} → ${dep.towards}")
+            .setTitle(getString(R.string.reminder_title, time, dep.lineName, dep.towards))
             .setItems(labels) { _, which ->
                 val minutesBefore = options[which]
                 val scheduled = DepartureAlarmManager.scheduleDepartureReminder(
@@ -402,6 +416,7 @@ class MainActivity : AppCompatActivity() {
                     lineName = dep.lineName,
                     destination = dep.towards,
                     stopName = stop.stopName,
+                    rbl = dep.rbl,
                     countdownMinutes = dep.countdown,
                     departureTimePlanned = dep.departureTimePlanned,
                     minutesBefore = minutesBefore
@@ -410,28 +425,51 @@ class MainActivity : AppCompatActivity() {
                     val exact = DepartureAlarmManager.exactAlarmsAllowed(this)
                     Snackbar.make(
                         binding.root,
-                        DepartureAlarmManager.reminderSnackbarText(minutesBefore, exact),
+                        getString(if (exact) R.string.reminder_set else R.string.reminder_set_inexact, minutesBefore),
                         Snackbar.LENGTH_LONG
                     ).apply {
                         if (!exact) {
                             setTextMaxLines(3)
-                            setAction("ALLOW") { openExactAlarmSettings() }
+                            setAction(getString(R.string.allow)) { openExactAlarmSettings() }
                         }
                     }.show()
                 } else {
-                    Snackbar.make(binding.root, "Could not schedule alarm", Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.root, getString(R.string.reminder_failed), Snackbar.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .apply {
-                if (options.isNotEmpty() && SpokenReminder.isAvailable(this@MainActivity, dep.lineName, options.last())) {
+                val spokenMinutes = options.lastOrNull { SpokenReminder.isAvailable(this@MainActivity, dep.lineName, it) }
+                if (spokenMinutes != null) {
                     val enabled = SpokenReminder.isEnabled(this@MainActivity)
-                    setNeutralButton("${SpokenReminder.CREDIT}: ${if (enabled) "on" else "off"}") { _, _ ->
+                    setNeutralButton(getString(if (enabled) R.string.voice_on else R.string.voice_off, SpokenReminder.CREDIT)) { _, _ ->
                         SpokenReminder.setEnabled(this@MainActivity, !enabled)
-                        if (!enabled) SpokenReminder.speak(this@MainActivity, dep.lineName, options.last())
+                        if (!enabled) SpokenReminder.speak(this@MainActivity, dep.lineName, spokenMinutes)
                         showDepartureReminderDialog(dep, stop)
                     }
                 }
+            }
+            .show()
+    }
+
+    private fun showRemindersDialog() {
+        val reminders = ReminderStore.upcoming(this)
+        val dialog = MaterialAlertDialogBuilder(this).setNegativeButton(getString(R.string.close), null)
+        if (reminders.isEmpty()) {
+            dialog.setTitle(getString(R.string.reminders)).setMessage(getString(R.string.reminders_empty)).show()
+            return
+        }
+        val labels = reminders.map {
+            val time = CountdownFormatter.formatUpdatedTime(it.departureMillis)
+            getString(R.string.reminder_list_item, time, it.line, it.destination, it.stop, it.minutesBefore)
+        }.toTypedArray()
+        dialog.setTitle(getString(R.string.reminders_cancel_title))
+            .setItems(labels) { _, which ->
+                val reminder = reminders[which]
+                DepartureAlarmManager.cancel(this, reminder)
+                Snackbar.make(binding.root, getString(R.string.reminder_cancelled), Snackbar.LENGTH_LONG)
+                    .setAction(getString(R.string.undo)) { DepartureAlarmManager.schedule(this, reminder) }
+                    .show()
             }
             .show()
     }
@@ -452,7 +490,7 @@ class MainActivity : AppCompatActivity() {
     private fun checkAppUpdate(isManual: Boolean) {
         lifecycleScope.launch {
             if (isManual) {
-                Snackbar.make(binding.root, "Checking for updates…", Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, getString(R.string.update_checking), Snackbar.LENGTH_SHORT).show()
             } else if (!updateManager.shouldCheckAutomatically()) {
                 return@launch
             }
@@ -469,7 +507,7 @@ class MainActivity : AppCompatActivity() {
                 } else if (isManual) {
                     Snackbar.make(
                         binding.root,
-                        "Wiener Linien is up to date (v${BuildConfig.VERSION_NAME})",
+                        getString(R.string.update_current, BuildConfig.VERSION_NAME),
                         Snackbar.LENGTH_SHORT
                     ).show()
                 }
@@ -478,7 +516,7 @@ class MainActivity : AppCompatActivity() {
                 if (isManual) {
                     Snackbar.make(
                         binding.root,
-                        "Could not check for updates: ${error.message}",
+                        getString(R.string.update_check_failed, error.message),
                         Snackbar.LENGTH_LONG
                     ).show()
                 }
@@ -488,8 +526,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun showOptionsMenu(anchor: View) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, "Check for updates")
-        popup.menu.add(0, 2, 1, "Update server settings")
+        popup.menu.add(0, 3, 0, getString(R.string.reminders))
+        popup.menu.add(0, 4, 0, getString(R.string.disruption_alerts)).apply {
+            isCheckable = true
+            isChecked = DisruptionAlertWorker.isEnabled(this@MainActivity)
+        }
+        popup.menu.add(0, 1, 1, getString(R.string.menu_check_updates))
+        popup.menu.add(0, 2, 2, getString(R.string.menu_update_settings))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> {
@@ -500,17 +543,42 @@ class MainActivity : AppCompatActivity() {
                     showUpdateSettingsDialog()
                     true
                 }
+                3 -> {
+                    showRemindersDialog()
+                    true
+                }
+                4 -> {
+                    toggleDisruptionAlerts()
+                    true
+                }
                 else -> false
             }
         }
         popup.show()
     }
 
+    private fun toggleDisruptionAlerts() {
+        val enable = !DisruptionAlertWorker.isEnabled(this)
+        if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            alertPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            setDisruptionAlerts(enable)
+        }
+    }
+
+    private fun setDisruptionAlerts(enabled: Boolean) {
+        DisruptionAlertWorker.setEnabled(this, enabled)
+        val message = if (enabled) R.string.disruption_alerts_on else R.string.disruption_alerts_off
+        Snackbar.make(binding.root, getString(message), Snackbar.LENGTH_LONG).show()
+    }
+
     private fun showUpdateSettingsDialog() {
         val input = EditText(this).apply {
             setText(updateManager.getUpdateUrl())
             setSelection(text.length)
-            hint = "Enter URL to version.json"
+            hint = getString(R.string.update_url_hint)
         }
 
         val container = FrameLayout(this).apply {
@@ -520,23 +588,23 @@ class MainActivity : AppCompatActivity() {
         }
 
         MaterialAlertDialogBuilder(this)
-            .setTitle("Update Server URL")
-            .setMessage("The app checks this JSON endpoint over the internet for new releases.")
+            .setTitle(getString(R.string.update_url_title))
+            .setMessage(getString(R.string.update_url_message))
             .setView(container)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(getString(R.string.save)) { _, _ ->
                 val newUrl = input.text.toString().trim()
                 if (newUrl.isNotBlank() && !AppUpdateManager.isValidHttpUrl(newUrl)) {
-                    Snackbar.make(binding.root, "URL must start with http:// or https://", Snackbar.LENGTH_LONG).show()
+                    Snackbar.make(binding.root, getString(R.string.update_url_invalid), Snackbar.LENGTH_LONG).show()
                 } else {
                     updateManager.setUpdateUrl(newUrl.ifBlank { null })
-                    Snackbar.make(binding.root, "Update URL updated", Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.root, getString(R.string.update_url_saved), Snackbar.LENGTH_SHORT).show()
                 }
             }
-            .setNeutralButton("Reset Default") { _, _ ->
+            .setNeutralButton(getString(R.string.update_url_reset)) { _, _ ->
                 updateManager.setUpdateUrl(null)
-                Snackbar.make(binding.root, "Reset to default update URL", Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, getString(R.string.update_url_reset_done), Snackbar.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 

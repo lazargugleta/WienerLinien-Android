@@ -104,6 +104,7 @@ data class SavedStop(
     val sortOrder: Int = 0,
     val isHome: Boolean = false,
     val isWork: Boolean = false,
+    val walkMinutes: Int = 0,     // walking time to the stop, 0 = not set
     val addedAt: Long = System.currentTimeMillis()
 )
 
@@ -118,11 +119,28 @@ data class TrafficInfoData(
 )
 
 data class TrafficInfoItem(
+    @SerializedName("refTrafficInfoCategoryId") val categoryId: Int? = null,
     @SerializedName("name") val name: String? = null,
+    @SerializedName("parentName") val parentName: String? = null,
     @SerializedName("title") val title: String? = null,
     @SerializedName("description") val description: String? = null,
     @SerializedName("relatedLines") val relatedLines: List<String>? = null,
-    @SerializedName("relatedStops") val relatedStops: List<Int>? = null
+    @SerializedName("relatedStops") val relatedStops: List<Int>? = null,
+    @SerializedName("time") val time: TrafficInfoTime? = null,
+    @SerializedName("attributes") val attributes: TrafficInfoAttributes? = null
+)
+
+data class TrafficInfoTime(
+    @SerializedName("start") val start: String? = null,   // 2026-12-25T14:30:00.000+0100
+    @SerializedName("end") val end: String? = null
+)
+
+/** Filled for lifts only. */
+data class TrafficInfoAttributes(
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("reason") val reason: String? = null,
+    @SerializedName("ausVon") val outFrom: String? = null,   // 22.01.2027 01:15
+    @SerializedName("ausBis") val outUntil: String? = null
 )
 
 // ── UI model for departure cards ───────────────────────────────────────────

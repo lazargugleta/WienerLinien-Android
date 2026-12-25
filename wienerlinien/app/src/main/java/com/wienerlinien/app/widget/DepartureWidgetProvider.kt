@@ -104,7 +104,9 @@ class DepartureWidgetProvider : AppWidgetProvider() {
                     val isOffline = allItems.any { it.isCached }
 
                     val finalItems = processWidgetDepartures(config, allItems, maxVisibleRows)
-                    val statusMessage = getStatusMessage(isOffline, allItems, finalItems)
+                    val statusMessage = getStatusMessage(isOffline, allItems, finalItems)?.let { message ->
+                        context.getString(message, CountdownFormatter.formatUpdatedTime(allItems.maxOfOrNull { it.cachedAtMillis } ?: 0L))
+                    }
 
                     val views = buildDepartureView(
                         context = context,
@@ -117,14 +119,14 @@ class DepartureWidgetProvider : AppWidgetProvider() {
                     appWidgetManager.updateAppWidget(widgetId, views)
                 } else {
                     // Fatal failure without cache
-                    val errorViews = buildErrorView(context, widgetId, "Offline · Tap to retry")
+                    val errorViews = buildErrorView(context, widgetId, context.getString(R.string.widget_offline_retry))
                     appWidgetManager.updateAppWidget(widgetId, errorViews)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e("DepartureWidgetProvider", "updateSingleWidget error: ${e.message}", e)
-                val errorViews = buildErrorView(context, widgetId, "Update failed · Tap to retry")
+                val errorViews = buildErrorView(context, widgetId, context.getString(R.string.widget_failed_retry))
                 appWidgetManager.updateAppWidget(widgetId, errorViews)
             }
         }
@@ -153,7 +155,7 @@ class DepartureWidgetProvider : AppWidgetProvider() {
         }
 
         /**
-         * Computes status message or offline banner for widget header.
+         * Picks the string resource for the status message or offline banner in the widget header.
          * Suppresses the "Offline" banner if cached departures are recent (<3 min).
          */
         fun getStatusMessage(
@@ -161,19 +163,19 @@ class DepartureWidgetProvider : AppWidgetProvider() {
             allItems: List<DepartureItem>,
             finalItems: List<DepartureItem>,
             currentTimeMillis: Long = System.currentTimeMillis()
-        ): String? {
+        ): Int? {
             return when {
                 isOffline -> {
                     val cachedTime = allItems.map { it.cachedAtMillis }.maxOrNull() ?: currentTimeMillis
                     val ageMinutes = (currentTimeMillis - cachedTime) / 60_000L
                     when {
-                        finalItems.isEmpty() -> "Departures expired · Tap to refresh"
+                        finalItems.isEmpty() -> R.string.widget_expired
                         ageMinutes < 3 -> null // Hide offline banner if data is fresh (< 3 min)
-                        else -> "Offline · Updated ${CountdownFormatter.formatUpdatedTime(cachedTime)}"
+                        else -> R.string.widget_offline_updated
                     }
                 }
-                allItems.isEmpty() -> "No departures found"
-                finalItems.isEmpty() -> "Filtered lines not running"
+                allItems.isEmpty() -> R.string.widget_no_departures
+                finalItems.isEmpty() -> R.string.widget_not_running
                 else -> null
             }
         }
@@ -217,7 +219,7 @@ class DepartureWidgetProvider : AppWidgetProvider() {
         fun buildLoadingView(context: Context, widgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_departure)
             views.setInt(R.id.widgetRefreshBtn, "setColorFilter", 0x88FFFFFF.toInt())
-            views.setTextViewText(R.id.widgetStatus, "Updating…")
+            views.setTextViewText(R.id.widgetStatus, context.getString(R.string.widget_updating))
             views.setTextColor(R.id.widgetStatus, Color.parseColor("#99FFFFFF"))
             views.setViewVisibility(R.id.widgetStatus, View.VISIBLE)
             setRefreshAction(context, views, widgetId)
@@ -288,7 +290,7 @@ class DepartureWidgetProvider : AppWidgetProvider() {
 
             val updated = departures.maxOfOrNull { it.cachedAtMillis } ?: System.currentTimeMillis()
             val time = CountdownFormatter.formatUpdatedTime(updated)
-            views.setTextViewText(R.id.widgetUpdatedTime, if (isOffline) "Cached · $time" else time)
+            views.setTextViewText(R.id.widgetUpdatedTime, if (isOffline) context.getString(R.string.widget_cached_at, time) else time)
 
             // Status message / offline warning banner
             if (statusMessage != null) {
@@ -331,7 +333,7 @@ class DepartureWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(row.dirId, displayDirection)
 
                     // Countdown formatting
-                    views.setTextViewText(row.timeId, CountdownFormatter.formatCountdown(dep.countdown))
+                    views.setTextViewText(row.timeId, CountdownFormatter.formatCountdown(dep.countdown, context.getString(R.string.now)))
 
                     // Real-time dot
                     views.setViewVisibility(
@@ -427,9 +429,9 @@ class DepartureWidgetProvider : AppWidgetProvider() {
                 lastRefreshTimes[widgetId] = now
 
                 val manager = AppWidgetManager.getInstance(context)
-                // Smooth partial update: keep existing title & departures on screen, show "Updating…"
+                // Smooth partial update: keep existing title & departures on screen, show context.getString(R.string.widget_updating)
                 val partialViews = RemoteViews(context.packageName, R.layout.widget_departure).apply {
-                    setTextViewText(R.id.widgetStatus, "Updating…")
+                    setTextViewText(R.id.widgetStatus, context.getString(R.string.widget_updating))
                     setTextColor(R.id.widgetStatus, Color.parseColor("#99FFFFFF"))
                     setViewVisibility(R.id.widgetStatus, View.VISIBLE)
                     setInt(R.id.widgetRefreshBtn, "setColorFilter", 0x88FFFFFF.toInt())

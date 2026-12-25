@@ -11,7 +11,7 @@
         android:layout_height="20dp"
         android:layout_gravity="center_vertical"
         android:layout_marginEnd="6dp"
-        android:contentDescription="Vehicle type"
+        android:contentDescription="@string/vehicle_type"
         app:tint="@color/text_secondary" />
 
     <!-- Line chip (colored background) -->
@@ -77,7 +77,7 @@
                 android:id="@+id/liveBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="LIVE"
+                android:text="@string/badge_live"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="@color/white"
@@ -91,7 +91,7 @@
                 android:id="@+id/scheduledBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SCHED"
+                android:text="@string/badge_scheduled"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="@color/badge_scheduled_text"
@@ -100,6 +100,26 @@
                 android:paddingVertical="1dp"
                 android:includeFontPadding="false"
                 android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/stepFreeIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="@string/step_free"
+                android:src="@drawable/ic_accessible"
+                android:visibility="gone"
+                app:tint="@color/text_secondary" />
+
+            <ImageView
+                android:id="@+id/trafficJamIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="@string/traffic_jam"
+                android:src="@drawable/ic_traffic_jam"
+                android:visibility="gone"
+                app:tint="@color/warning_orange" />
 
         </LinearLayout>
     </LinearLayout>

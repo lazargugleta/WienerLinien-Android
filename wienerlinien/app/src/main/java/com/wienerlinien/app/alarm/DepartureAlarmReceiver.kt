@@ -10,34 +10,66 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.wienerlinien.app.R
+import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.ui.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class DepartureAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val CHANNEL_ID = "wienerlinien_departure_alarms"
-        const val EXTRA_LINE = "extra_line"
-        const val EXTRA_DESTINATION = "extra_destination"
-        const val EXTRA_STOP = "extra_stop"
-        const val EXTRA_MINUTES = "extra_minutes"
+        const val EXTRA_ID = "extra_id"
+        // A receiver must finish in about 10 seconds, sound and voice included.
+        private const val LIVE_CHECK_TIMEOUT_MILLIS = 4000L
         // The default Android 14 sound ends about 2.8 seconds after notify().
         private const val NOTIFICATION_SOUND_MILLIS = 3000L
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        val line = intent.getStringExtra(EXTRA_LINE) ?: "Transit"
-        val destination = intent.getStringExtra(EXTRA_DESTINATION) ?: ""
-        val stop = intent.getStringExtra(EXTRA_STOP) ?: ""
-        val minutes = intent.getIntExtra(EXTRA_MINUTES, 5)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            DepartureAlarmManager.restore(context)
+            return
+        }
+        val id = intent.getIntExtra(EXTRA_ID, 0)
+        // goAsync keeps the process alive during the live check and until the clips end.
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.Main).launch {
+            var speaking = false
+            try {
+                val saved = find(context, id) ?: return@launch
+                val departures = withTimeoutOrNull(LIVE_CHECK_TIMEOUT_MILLIS) {
+                    context.departureRepository.fetchDepartures(listOf(saved.rbl), forceRefresh = true).getOrNull()
+                }
+                // The user can cancel the reminder during the check.
+                if (find(context, id) == null) return@launch
+                val now = System.currentTimeMillis()
+                val reminder = saved.withLiveTime(departures.orEmpty(), now)
+                if (!reminder.isDue(now) && DepartureAlarmManager.schedule(context, reminder)) return@launch
+                ReminderStore.remove(context, id)
+                speaking = alert(context, reminder, reminder.minutesLeft(now)) { pendingResult.finish() }
+            } finally {
+                if (!speaking) pendingResult.finish()
+            }
+        }
+    }
 
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+    private fun find(context: Context, id: Int) = ReminderStore.all(context).find { it.id == id }
+
+    /** Shows the notification. Returns true if the voice follows, which calls [onSpoken] at its end. */
+    private fun alert(context: Context, reminder: Reminder, minutes: Int, onSpoken: () -> Unit): Boolean {
+        val line = reminder.line
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Departure Reminders",
+            context.getString(R.string.reminder_channel),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifies you ahead of upcoming train, tram, and bus departures"
+            description = context.getString(R.string.reminder_channel_description)
             enableVibration(true)
         }
         notificationManager.createNotificationChannel(channel)
@@ -52,11 +84,11 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = "🚇 $line to $destination"
-        val message = if (stop.isNotBlank()) {
-            "Departs from $stop in $minutes min! Time to head out."
+        val title = context.getString(R.string.reminder_notification_title, line, reminder.destination)
+        val message = if (minutes > 0) {
+            context.getString(R.string.reminder_notification_text, reminder.stop, minutes)
         } else {
-            "Departs in $minutes min! Time to head out."
+            context.getString(R.string.reminder_notification_text_now, reminder.stop)
         }
 
         val speaks = SpokenReminder.isEnabled(context) && SpokenReminder.isAvailable(context, line, minutes)
@@ -77,11 +109,10 @@ class DepartureAlarmReceiver : BroadcastReceiver() {
         notificationManager.notify(notificationId, notification)
 
         if (speaks) {
-            // goAsync keeps the process alive until the clips end.
-            val pendingResult = goAsync()
             Handler(Looper.getMainLooper()).postDelayed({
-                SpokenReminder.speak(context, line, minutes) { pendingResult.finish() }
+                SpokenReminder.speak(context, line, minutes, onSpoken)
             }, NOTIFICATION_SOUND_MILLIS)
         }
+        return speaks
     }
 }

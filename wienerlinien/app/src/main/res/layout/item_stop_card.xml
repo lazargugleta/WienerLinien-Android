@@ -55,7 +55,7 @@
                         android:id="@+id/homeBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🏠 Home"
+                        android:text="@string/home_chip"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:textColor="@color/white"
@@ -70,7 +70,7 @@
                         android:id="@+id/workBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="💼 Work"
+                        android:text="@string/work_chip"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:textColor="@color/white"
@@ -86,7 +86,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
-                        android:text="Offline"
+                        android:text="@string/offline"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/warning_orange"
@@ -113,7 +113,7 @@
                 android:padding="6dp"
                 android:src="@drawable/ic_drag_handle"
                 app:tint="@color/text_tertiary"
-                android:contentDescription="Drag to reorder"
+                android:contentDescription="@string/drag_to_reorder"
                 android:background="?attr/selectableItemBackgroundBorderless" />
 
             <com.google.android.material.button.MaterialButton
@@ -126,7 +126,7 @@
                 app:iconTint="@color/text_tertiary"
                 app:iconSize="18dp"
                 android:backgroundTint="@android:color/transparent"
-                android:contentDescription="Delete stop" />
+                android:contentDescription="@string/delete_stop" />
 
         </LinearLayout>
 
@@ -201,7 +201,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:gravity="center"
-            android:text="Fetching departures…"
+            android:text="@string/fetching_departures"
             android:textSize="14sp"
             android:textColor="@color/text_tertiary"
             android:fontFamily="sans-serif"

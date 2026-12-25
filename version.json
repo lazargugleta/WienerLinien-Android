@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "1.7.3",
-  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.7.3/app-release.apk",
-  "changelog": "• Setting a reminder twice for the same departure no longer gives two alerts.\n• Reminders for two departures no longer replace each other.\n• The offline message no longer flickers during a refresh.\n• Holding the drag handle no longer opens the Home/Work dialog.",
+  "versionCode": 15,
+  "versionName": "1.8.0",
+  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.8.0/app-release.apk",
+  "changelog": "• New reminder list in the menu: see and cancel your reminders. They also survive a restart of the phone.\n• Reminders follow delays when live times are available.\n• Icons show step-free vehicles and traffic jams.\n• Set a walking time per stop: departures you cannot reach are dimmed.\n• Lifts that are out of service are shown at your stops.\n• Optional disruption alerts for the lines of your saved stops.\n• The app is now also in German.",
   "releaseDate": "2026-12-25",
   "isMandatory": false
 }
