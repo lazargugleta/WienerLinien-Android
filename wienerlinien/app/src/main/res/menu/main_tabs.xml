@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/stopsTab"
+        android:icon="@drawable/ic_subway"
+        android:title="@string/stops" />
+    <item
+        android:id="@+id/mapTab"
+        android:icon="@drawable/ic_map"
+        android:title="@string/map" />
+</menu>

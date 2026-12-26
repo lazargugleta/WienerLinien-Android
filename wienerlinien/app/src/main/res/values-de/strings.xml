@@ -27,7 +27,6 @@
     <string name="add">Hinzufügen</string>
     <string name="add_stop">Haltestelle hinzufügen</string>
     <string name="cancel">Abbrechen</string>
-    <string name="back">Zurück</string>
     <string name="save">Speichern</string>
     <string name="retry">Erneut versuchen</string>
     <string name="refresh">Aktualisieren</string>
@@ -46,6 +45,7 @@
     <string name="no_departures">Keine Abfahrten</string>
     <string name="more_options">Weitere Optionen</string>
     <string name="map">Karte</string>
+    <string name="stops">Haltestellen</string>
     <string name="nearby_chip">📍 In der Nähe</string>
     <string name="updated_at">Stand %1$s</string>
     <string name="error_offline_cached">Offline. Gespeicherte Abfahrten werden angezeigt.</string>
@@ -91,6 +91,7 @@
     <string name="reminders_cancel_title">Zum Löschen auf eine Erinnerung tippen</string>
     <string name="reminder_list_item">%1$s · %2$s → %3$s\n%4$s, %5$d min vorher</string>
     <string name="reminder_cancelled">Erinnerung gelöscht</string>
+    <string name="reminder_mark_description">Erinnerung %1$d min vor der Abfahrt. Zum Löschen tippen.</string>
     <string name="close">Schließen</string>
     <string name="menu_check_updates">Nach Updates suchen</string>
     <string name="menu_update_settings">Update-Server einstellen</string>

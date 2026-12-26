@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.wienerlinien.app.R
+import com.wienerlinien.app.alarm.Reminder
 import com.wienerlinien.app.model.DepartureItem
 import com.wienerlinien.app.model.SavedStop
 import com.wienerlinien.app.model.TrafficInfoItem
@@ -26,11 +27,13 @@ class DepartureGroupAdapter(
     private val onEditStop: (SavedStop) -> Unit,
     private val onStartDrag: ((RecyclerView.ViewHolder) -> Unit)? = null,
     private val onDepartureClick: ((DepartureItem, SavedStop) -> Unit)? = null,
-    private val onToggleCommuteTag: ((SavedStop) -> Unit)? = null
+    private val onToggleCommuteTag: ((SavedStop) -> Unit)? = null,
+    private val onCancelReminder: (Reminder) -> Unit = {}
 ) : RecyclerView.Adapter<DepartureGroupAdapter.StopViewHolder>() {
 
     private val items = mutableListOf<StopWithDepartures>()
     private var currentDisruptions: List<TrafficInfoItem> = emptyList()
+    private var currentReminders: List<Reminder> = emptyList()
     private var isReorderEnabled: Boolean = true
 
     fun moveItem(fromPosition: Int, toPosition: Int) {
@@ -61,8 +64,10 @@ class DepartureGroupAdapter(
         stops: List<SavedStop>,
         deps: Map<Int, List<DepartureItem>>?,
         disruptions: List<TrafficInfoItem> = emptyList(),
-        reorderEnabled: Boolean = true
+        reorderEnabled: Boolean = true,
+        reminders: List<Reminder> = emptyList()
     ) {
+        currentReminders = reminders
         currentDisruptions = disruptions
         isReorderEnabled = reorderEnabled
         items.clear()
@@ -255,6 +260,7 @@ class DepartureGroupAdapter(
                             val dep = departures[index]
                             view.visibility = View.VISIBLE
                             view.bind(dep)
+                            view.showReminder(currentReminders.firstOrNull { it.isFor(dep) }, onCancelReminder)
                             // Dim departures that leave before the user can walk to the stop
                             val tooLate = dep.countdown < stop.walkMinutes
                             view.alpha = if (tooLate) 0.45f else 1f

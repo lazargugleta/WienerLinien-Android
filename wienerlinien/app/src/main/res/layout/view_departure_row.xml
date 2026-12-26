@@ -124,6 +124,24 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Pending reminder of this ride: tap to cancel -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/reminderBtn"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginHorizontal="4dp"
+        android:insetTop="10dp"
+        android:insetBottom="10dp"
+        android:minWidth="48dp"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="0dp"
+        android:textColor="@color/text_primary"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:backgroundTint="@color/separator" />
+
     <!-- Realtime dot indicator -->
     <View
         android:id="@+id/realtimeDot"

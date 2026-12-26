@@ -1,6 +1,7 @@
 package com.wienerlinien.app.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -8,15 +9,17 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.doOnPreDraw
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -24,7 +27,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.wienerlinien.app.R
-import com.wienerlinien.app.databinding.ActivityStopMapBinding
+import com.wienerlinien.app.databinding.FragmentStopMapBinding
 import com.wienerlinien.app.databinding.MapPreviewTripBinding
 import com.wienerlinien.app.departureRepository
 import com.wienerlinien.app.model.DepartureItem
@@ -44,9 +47,10 @@ import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.CustomZoomButtonsController
 import java.io.File
 
-class StopMapActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityStopMapBinding
-    private val repository get() = departureRepository
+/** The map tab. While another tab is open it is paused, so it loads no departures. */
+class StopMapFragment : Fragment() {
+    private lateinit var binding: FragmentStopMapBinding
+    private val repository get() = requireContext().departureRepository
     private val stopOverlay: StopMapOverlay by lazy { StopMapOverlay(resources.displayMetrics.density, ::select, ::positionPreview) }
     private var anchorX = 0
     private var anchorY = 0
@@ -54,7 +58,7 @@ class StopMapActivity : AppCompatActivity() {
     private var departures: Job? = null
     private var filter: String? = null
     private val mapBounds = BoundingBox(48.34, 16.65, 47.96, 15.85)
-    private val locator = StopLocator(this, { location ->
+    private val locator = StopLocator(this, ::requireContext, { location ->
         val point = GeoPoint(location)
         if (mapBounds.contains(point)) {
             if (stopOverlay.selected != null) binding.close.performClick()
@@ -76,7 +80,7 @@ class StopMapActivity : AppCompatActivity() {
         binding.map.invalidate()
         val settings = when (message) {
             R.string.location_permission -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", packageName, null))
+                Uri.fromParts("package", requireContext().packageName, null))
             R.string.location_disabled -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
             else -> null
         }
@@ -93,22 +97,23 @@ class StopMapActivity : AppCompatActivity() {
         notice.show()
     }
 
-    override fun onUserInteraction() {
-        super.onUserInteraction()
+    fun onUserInteraction() {
         // A late GPS fix must never move the map after the user starts exploring.
         locator.cancel()
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         Configuration.getInstance().apply {
-            userAgentValue = packageName
-            osmdroidBasePath = File(cacheDir, "map")
+            userAgentValue = requireContext().packageName
+            osmdroidBasePath = File(requireContext().cacheDir, "map")
             osmdroidTileCache = File(osmdroidBasePath, "tiles")
         }
-        binding = ActivityStopMapBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding = FragmentStopMapBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         binding.map.apply {
             setTileSource(object : OnlineTileSourceBase("ViennaHiDPI", 10, 19, 512, ".jpeg",
                 arrayOf("https://mapsneu.wien.gv.at/basemap/bmaphidpi/normal/google3857/")) {
@@ -129,7 +134,8 @@ class StopMapActivity : AppCompatActivity() {
                 savedInstanceState?.getDouble("lon") ?: 16.37))
             overlays.add(stopOverlay)
         }
-        val preferences = getPreferences(MODE_PRIVATE)
+        // The name from when the map was an activity, so the saved choice stays.
+        val preferences = requireContext().getSharedPreferences("ui.StopMapActivity", Context.MODE_PRIVATE)
         binding.panPreview.isChecked = preferences.getBoolean("pan_preview", true)
         stopOverlay.previewEnabled = binding.panPreview.isChecked
         binding.panPreview.setOnCheckedChangeListener { _, enabled ->
@@ -140,8 +146,8 @@ class StopMapActivity : AppCompatActivity() {
         }
         binding.locate.setOnClickListener { locator.request() }
         if (savedInstanceState == null && locator.permitted) locator.request()
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 stopOverlay.hovered.collectLatest { station ->
                     if (station == null) return@collectLatest
                     // Wait for the marker to expand and the map to settle, even on a slow drag.
@@ -158,7 +164,7 @@ class StopMapActivity : AppCompatActivity() {
             binding.hint.isVisible = true
             binding.map.invalidate()
         }
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val stations = withContext(Dispatchers.Default) {
                 StopSearchUtil.allStops().filter {
                     mapBounds.contains(it.latitude, it.longitude)
@@ -167,13 +173,12 @@ class StopMapActivity : AppCompatActivity() {
             stopOverlay.stations = stations.values.toList()
             binding.map.invalidate()
             updateMapHint()
-            binding.search.setAdapter(ArrayAdapter(this@StopMapActivity,
+            binding.search.setAdapter(ArrayAdapter(requireContext(),
                 android.R.layout.simple_dropdown_item_1line, stations.keys.toList()))
             binding.search.setOnItemClickListener { parent, _, position, _ ->
                 val name = parent.getItemAtPosition(position) as String
                 binding.search.setText("", false)
-                binding.search.clearFocus()
-                WindowInsetsControllerCompat(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+                hideKeyboard()
                 stations[name]?.let(::select)
             }
             stations[savedInstanceState?.getString("station")]?.let {
@@ -218,7 +223,7 @@ class StopMapActivity : AppCompatActivity() {
         binding.lineScroll.scrollTo(0, 0)
         binding.lineScroll.isVisible = station.lines.size > 1
         for (line in listOf(null) + station.lines) {
-            binding.lines.addView(Chip(this).apply {
+            binding.lines.addView(Chip(requireContext()).apply {
                 text = line ?: getString(R.string.all)
                 tag = line
                 isCheckable = true
@@ -243,14 +248,14 @@ class StopMapActivity : AppCompatActivity() {
                     val label = "${stop.lines} · Steig ${stop.platform ?: "?"} · RBL ${stop.rblNumber}"
                     if (destination.isBlank()) label else "$label\n→ $destination"
                 }
-                MaterialAlertDialogBuilder(this)
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(station.name)
                     .setItems(choices.toTypedArray()) { _, i -> add(platforms[i].rblNumber) }
                     .show()
             }
         }
-        departures = lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+        departures = viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 watchDepartures(station) { result ->
                     latest = result
                     render(result)
@@ -316,7 +321,7 @@ class StopMapActivity : AppCompatActivity() {
         firstTrip.bindTrip(items.getOrNull(0))
         secondTrip.bindTrip(items.getOrNull(1))
         peek.doOnPreDraw {
-            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
+            if (!viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
                 stopOverlay.hovered.value !== station || stopOverlay.selected != null) return@doOnPreDraw
             positionPreview(anchorX, anchorY)
             if (!peek.isVisible || peek.alpha < 1f) {
@@ -350,7 +355,7 @@ class StopMapActivity : AppCompatActivity() {
         }
         binding.rows.removeAllViews()
         for (item in items) {
-            binding.rows.addView(DepartureRowView(this@StopMapActivity).apply {
+            binding.rows.addView(DepartureRowView(requireContext()).apply {
                 minimumHeight = (52 * resources.displayMetrics.density).toInt()
                 bind(item)
             })
@@ -358,7 +363,7 @@ class StopMapActivity : AppCompatActivity() {
     }
 
     private fun add(rbl: Int) {
-        startActivity(Intent(this, AddStopActivity::class.java)
+        startActivity(Intent(requireContext(), AddStopActivity::class.java)
             .putExtra(AddStopActivity.EXTRA_RBL, rbl)
             .putExtra(AddStopActivity.EXTRA_LINE, filter))
     }
@@ -368,15 +373,22 @@ class StopMapActivity : AppCompatActivity() {
         binding.map.onResume()
     }
 
+    private fun hideKeyboard() {
+        binding.search.clearFocus()
+        WindowInsetsControllerCompat(requireActivity().window, binding.root).hide(WindowInsetsCompat.Type.ime())
+    }
+
     override fun onPause() {
+        // The keyboard must not stay open over the other tab
+        hideKeyboard()
         locator.cancel()
         binding.map.onPause()
         super.onPause()
     }
 
-    override fun onDestroy() {
+    override fun onDestroyView() {
         binding.map.onDetach()
-        super.onDestroy()
+        super.onDestroyView()
     }
 }
 

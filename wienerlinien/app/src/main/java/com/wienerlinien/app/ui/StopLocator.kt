@@ -2,14 +2,16 @@ package com.wienerlinien.app.ui
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.SystemClock
+import androidx.activity.result.ActivityResultCaller
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.wienerlinien.app.R
 import kotlinx.coroutines.Job
@@ -17,23 +19,24 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** One foreground fix shared by Nearby and the map. Stop listening after the first result. */
-internal class StopLocator(
-    private val activity: AppCompatActivity,
+internal class StopLocator<T>(
+    private val host: T,
+    private val context: () -> Context,
     private val onLocation: (Location) -> Unit,
     private val onError: (Int) -> Unit
-) {
-    private val manager by lazy { activity.getSystemService(LocationManager::class.java) }
+) where T : ActivityResultCaller, T : LifecycleOwner {
+    private val manager by lazy { context().getSystemService(LocationManager::class.java) }
     private var listener: LocationListenerCompat? = null
     private var timeout: Job? = null
-    private val permission = activity.registerForActivityResult(
+    private val permission = host.registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         if (grants.values.any { it }) request() else onError(R.string.location_permission)
     }
 
     val permitted: Boolean
-        get() = activity.checkSelfPermission(ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-            activity.checkSelfPermission(ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        get() = context().checkSelfPermission(ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            context().checkSelfPermission(ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     fun request() {
         cancel()
@@ -69,9 +72,9 @@ internal class StopLocator(
             }
             listener = request
             for (provider in providers) {
-                manager.requestLocationUpdates(provider, 0L, 0f, request, activity.mainLooper)
+                manager.requestLocationUpdates(provider, 0L, 0f, request, context().mainLooper)
             }
-            timeout = activity.lifecycleScope.launch {
+            timeout = host.lifecycleScope.launch {
                 delay(10_000)
                 cancel()
                 onError(R.string.location_unavailable)

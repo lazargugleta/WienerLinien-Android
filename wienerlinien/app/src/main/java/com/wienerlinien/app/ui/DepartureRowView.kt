@@ -9,6 +9,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.wienerlinien.app.R
+import com.wienerlinien.app.alarm.Reminder
 import com.wienerlinien.app.model.DepartureItem
 
 class DepartureRowView @JvmOverloads constructor(
@@ -25,6 +26,7 @@ class DepartureRowView @JvmOverloads constructor(
     private val scheduledBadge: TextView
     private val stepFreeIcon: ImageView
     private val trafficJamIcon: ImageView
+    private val reminderBtn: TextView
     private val realtimeDot: View
     private val countdownText: TextView
 
@@ -38,6 +40,7 @@ class DepartureRowView @JvmOverloads constructor(
         scheduledBadge = findViewById(R.id.scheduledBadge)
         stepFreeIcon = findViewById(R.id.stepFreeIcon)
         trafficJamIcon = findViewById(R.id.trafficJamIcon)
+        reminderBtn = findViewById(R.id.reminderBtn)
         realtimeDot = findViewById(R.id.realtimeDot)
         countdownText = findViewById(R.id.countdownText)
         orientation = HORIZONTAL
@@ -82,5 +85,15 @@ class DepartureRowView @JvmOverloads constructor(
 
         // Countdown minutes
         countdownText.text = CountdownFormatter.formatCountdown(item.countdown, context.getString(R.string.now))
+    }
+
+    /** Shows the pending [reminder] of this ride. A tap on it cancels it. */
+    fun showReminder(reminder: Reminder?, onCancel: (Reminder) -> Unit) {
+        reminderBtn.visibility = if (reminder != null) View.VISIBLE else View.GONE
+        if (reminder == null) return
+        reminderBtn.text = context.getString(R.string.reminder_mark, reminder.minutesBefore)
+        reminderBtn.contentDescription =
+            context.getString(R.string.reminder_mark_description, reminder.minutesBefore)
+        reminderBtn.setOnClickListener { onCancel(reminder) }
     }
 }
