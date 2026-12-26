@@ -11,11 +11,15 @@ import android.provider.Settings
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.app.ActivityCompat
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -26,6 +30,7 @@ import com.wienerlinien.app.BuildConfig
 import com.wienerlinien.app.R
 import com.wienerlinien.app.alarm.DepartureAlarmManager
 import com.wienerlinien.app.alarm.DisruptionAlertWorker
+import com.wienerlinien.app.alarm.Reminder
 import com.wienerlinien.app.alarm.ReminderStore
 import com.wienerlinien.app.alarm.SpokenReminder
 import com.wienerlinien.app.databinding.ActivityMainBinding
@@ -44,10 +49,10 @@ class MainActivity : AppCompatActivity() {
     private var isDragging = false
     private val updateManager by lazy { AppUpdateManager(this) }
 
-    private val locator = StopLocator(this, { location ->
+    private val locator = StopLocator(this, { this }, { location ->
         viewModel.searchNearbyStops(location.latitude, location.longitude)
     }, { message ->
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+        Snackbar.make(binding.pages, message, Snackbar.LENGTH_LONG).show()
         if (message == R.string.location_permission) binding.chipAll.isChecked = true
     })
 
@@ -62,7 +67,7 @@ class MainActivity : AppCompatActivity() {
         if (granted && pending != null) {
             showDepartureReminderDialog(pending.first, pending.second)
         } else if (!granted) {
-            Snackbar.make(binding.root, getString(R.string.notification_permission_needed), Snackbar.LENGTH_LONG).show()
+            Snackbar.make(binding.pages, getString(R.string.notification_permission_needed), Snackbar.LENGTH_LONG).show()
         }
     }
 
@@ -72,7 +77,7 @@ class MainActivity : AppCompatActivity() {
         if (granted) {
             setDisruptionAlerts(true)
         } else {
-            Snackbar.make(binding.root, getString(R.string.disruption_alerts_permission), Snackbar.LENGTH_LONG).show()
+            Snackbar.make(binding.pages, getString(R.string.disruption_alerts_permission), Snackbar.LENGTH_LONG).show()
         }
     }
 
@@ -84,8 +89,65 @@ class MainActivity : AppCompatActivity() {
         setupRecyclerView()
         setupObservers()
         setupClickListeners()
+        setupTabs()
 
         checkAppUpdate(isManual = false)
+    }
+
+    private fun setupTabs() {
+        onBackPressedDispatcher.addCallback(this, backToStops)
+        binding.tabs.setOnItemSelectedListener { item ->
+            backToStops.isEnabled = item.itemId == R.id.mapTab
+            showTab(item.itemId)
+            true
+        }
+        // A second tap on the open tab changes nothing
+        binding.tabs.setOnItemReselectedListener { }
+    }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        // After a rotation the tab bar restores its selection without telling the listener
+        if (isMapOpen) {
+            backToStops.isEnabled = true
+            showTab(R.id.mapTab)
+        }
+    }
+
+    private val backToStops = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            binding.tabs.selectedItemId = R.id.stopsTab
+        }
+    }
+
+    private val isMapOpen get() = binding.tabs.selectedItemId == R.id.mapTab
+
+    private val mapFragment get() = supportFragmentManager.findFragmentById(R.id.mapPage) as? StopMapFragment
+
+    private fun showTab(tab: Int) {
+        val showMap = tab == R.id.mapTab
+        binding.stopsPage.isVisible = !showMap
+        // Invisible, not gone: the map needs its size to keep its position
+        binding.mapPage.isInvisible = !showMap
+        if (showMap) {
+            locator.cancel()
+            viewModel.stopAutoRefresh()
+        } else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            viewModel.startAutoRefresh()
+        }
+
+        val current = mapFragment
+        val map = current ?: if (showMap) StopMapFragment() else return
+        supportFragmentManager.beginTransaction().apply {
+            if (current == null) add(R.id.mapPage, map)
+            // Pauses the map while its tab is closed
+            setMaxLifecycle(map, if (showMap) Lifecycle.State.RESUMED else Lifecycle.State.STARTED)
+        }.commitNow()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        mapFragment?.onUserInteraction()
     }
 
     private fun setupRecyclerView() {
@@ -100,7 +162,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     // Temporary nearby stop: save cleanly without distance suffix in customLabel
                     viewModel.saveStop(stop.copy(id = 0, customLabel = null))
-                    Snackbar.make(binding.root, getString(R.string.stop_added_snackbar, stop.stopName), Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.pages, getString(R.string.stop_added_snackbar, stop.stopName), Snackbar.LENGTH_SHORT).show()
                 }
             },
             onStartDrag = { holder ->
@@ -113,7 +175,8 @@ class MainActivity : AppCompatActivity() {
             },
             onToggleCommuteTag = { stop ->
                 showCommuteTagDialog(stop)
-            }
+            },
+            onCancelReminder = { reminder -> cancelReminderWithUndo(reminder) }
         )
 
         val touchCallback = object : ItemTouchHelper.SimpleCallback(
@@ -176,7 +239,7 @@ class MainActivity : AppCompatActivity() {
         if (stop.id <= 0) return
         viewModel.deleteStop(stop)
         val stopLabel = stop.customLabel?.takeIf { it.isNotBlank() } ?: stop.stopName
-        Snackbar.make(binding.root, getString(R.string.stop_removed_snackbar, stopLabel), Snackbar.LENGTH_LONG)
+        Snackbar.make(binding.pages, getString(R.string.stop_removed_snackbar, stopLabel), Snackbar.LENGTH_LONG)
             .setAction(getString(R.string.undo)) {
                 viewModel.saveStop(stop)
             }
@@ -279,7 +342,8 @@ class MainActivity : AppCompatActivity() {
             stops = displayStops,
             deps = departures,
             disruptions = disruptions,
-            reorderEnabled = (filter == MainViewModel.FilterMode.ALL)
+            reorderEnabled = (filter == MainViewModel.FilterMode.ALL),
+            reminders = ReminderStore.upcoming(this)
         )
     }
 
@@ -296,10 +360,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 else -> viewModel.setFilterMode(MainViewModel.FilterMode.ALL)
             }
-        }
-
-        binding.mapBtn.setOnClickListener {
-            startActivity(Intent(this, StopMapActivity::class.java))
         }
 
         // Top Toolbar action buttons
@@ -354,7 +414,7 @@ class MainActivity : AppCompatActivity() {
                 .setMessage(getString(R.string.save_nearby_message))
                 .setPositiveButton(getString(R.string.save_stop)) { _, _ ->
                     viewModel.saveStop(stop.copy(id = 0, customLabel = null))
-                    Snackbar.make(binding.root, getString(R.string.stop_saved_snackbar, stop.stopName), Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.pages, getString(R.string.stop_saved_snackbar, stop.stopName), Snackbar.LENGTH_SHORT).show()
                 }
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show()
@@ -380,7 +440,7 @@ class MainActivity : AppCompatActivity() {
                 if (newIsHome) labels.add(getString(R.string.home_chip))
                 if (newIsWork) labels.add(getString(R.string.work_chip))
                 val msg = if (labels.isNotEmpty()) getString(R.string.commute_set, labels.joinToString(" & ")) else getString(R.string.commute_cleared)
-                Snackbar.make(binding.root, msg, Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.pages, msg, Snackbar.LENGTH_SHORT).show()
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
@@ -388,7 +448,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDepartureReminderDialog(dep: DepartureItem, stop: SavedStop) {
         if (dep.countdown <= 1) {
-            Snackbar.make(binding.root, getString(R.string.arriving_now, dep.lineName, dep.towards), Snackbar.LENGTH_SHORT).show()
+            Snackbar.make(binding.pages, getString(R.string.arriving_now, dep.lineName, dep.towards), Snackbar.LENGTH_SHORT).show()
             return
         }
 
@@ -422,9 +482,10 @@ class MainActivity : AppCompatActivity() {
                     minutesBefore = minutesBefore
                 )
                 if (scheduled) {
+                    updateListDisplay()
                     val exact = DepartureAlarmManager.exactAlarmsAllowed(this)
                     Snackbar.make(
-                        binding.root,
+                        binding.pages,
                         getString(if (exact) R.string.reminder_set else R.string.reminder_set_inexact, minutesBefore),
                         Snackbar.LENGTH_LONG
                     ).apply {
@@ -434,7 +495,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }.show()
                 } else {
-                    Snackbar.make(binding.root, getString(R.string.reminder_failed), Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.pages, getString(R.string.reminder_failed), Snackbar.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton(getString(R.string.cancel), null)
@@ -464,12 +525,17 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.reminder_list_item, time, it.line, it.destination, it.stop, it.minutesBefore)
         }.toTypedArray()
         dialog.setTitle(getString(R.string.reminders_cancel_title))
-            .setItems(labels) { _, which ->
-                val reminder = reminders[which]
-                DepartureAlarmManager.cancel(this, reminder)
-                Snackbar.make(binding.root, getString(R.string.reminder_cancelled), Snackbar.LENGTH_LONG)
-                    .setAction(getString(R.string.undo)) { DepartureAlarmManager.schedule(this, reminder) }
-                    .show()
+            .setItems(labels) { _, which -> cancelReminderWithUndo(reminders[which]) }
+            .show()
+    }
+
+    private fun cancelReminderWithUndo(reminder: Reminder) {
+        DepartureAlarmManager.cancel(this, reminder)
+        updateListDisplay()
+        Snackbar.make(binding.pages, getString(R.string.reminder_cancelled), Snackbar.LENGTH_LONG)
+            .setAction(getString(R.string.undo)) {
+                DepartureAlarmManager.schedule(this, reminder)
+                updateListDisplay()
             }
             .show()
     }
@@ -490,7 +556,7 @@ class MainActivity : AppCompatActivity() {
     private fun checkAppUpdate(isManual: Boolean) {
         lifecycleScope.launch {
             if (isManual) {
-                Snackbar.make(binding.root, getString(R.string.update_checking), Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.pages, getString(R.string.update_checking), Snackbar.LENGTH_SHORT).show()
             } else if (!updateManager.shouldCheckAutomatically()) {
                 return@launch
             }
@@ -506,7 +572,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 } else if (isManual) {
                     Snackbar.make(
-                        binding.root,
+                        binding.pages,
                         getString(R.string.update_current, BuildConfig.VERSION_NAME),
                         Snackbar.LENGTH_SHORT
                     ).show()
@@ -515,7 +581,7 @@ class MainActivity : AppCompatActivity() {
             result.onFailure { error ->
                 if (isManual) {
                     Snackbar.make(
-                        binding.root,
+                        binding.pages,
                         getString(R.string.update_check_failed, error.message),
                         Snackbar.LENGTH_LONG
                     ).show()
@@ -571,7 +637,7 @@ class MainActivity : AppCompatActivity() {
     private fun setDisruptionAlerts(enabled: Boolean) {
         DisruptionAlertWorker.setEnabled(this, enabled)
         val message = if (enabled) R.string.disruption_alerts_on else R.string.disruption_alerts_off
-        Snackbar.make(binding.root, getString(message), Snackbar.LENGTH_LONG).show()
+        Snackbar.make(binding.pages, getString(message), Snackbar.LENGTH_LONG).show()
     }
 
     private fun showUpdateSettingsDialog() {
@@ -594,15 +660,15 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton(getString(R.string.save)) { _, _ ->
                 val newUrl = input.text.toString().trim()
                 if (newUrl.isNotBlank() && !AppUpdateManager.isValidHttpUrl(newUrl)) {
-                    Snackbar.make(binding.root, getString(R.string.update_url_invalid), Snackbar.LENGTH_LONG).show()
+                    Snackbar.make(binding.pages, getString(R.string.update_url_invalid), Snackbar.LENGTH_LONG).show()
                 } else {
                     updateManager.setUpdateUrl(newUrl.ifBlank { null })
-                    Snackbar.make(binding.root, getString(R.string.update_url_saved), Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.pages, getString(R.string.update_url_saved), Snackbar.LENGTH_SHORT).show()
                 }
             }
             .setNeutralButton(getString(R.string.update_url_reset)) { _, _ ->
                 updateManager.setUpdateUrl(null)
-                Snackbar.make(binding.root, getString(R.string.update_url_reset_done), Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.pages, getString(R.string.update_url_reset_done), Snackbar.LENGTH_SHORT).show()
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
@@ -610,7 +676,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.startAutoRefresh()
+        if (!isMapOpen) viewModel.startAutoRefresh()
     }
 
     override fun onPause() {

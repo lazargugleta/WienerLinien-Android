@@ -31,6 +31,11 @@
         <item name="strokeWidth">0dp</item>
     </style>
 
+    <!-- Mark behind the icon of the open tab -->
+    <style name="TabIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/separator</item>
+    </style>
+
     <!-- Toolbar title -->
     <style name="ToolbarTitle" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:fontFamily">sans-serif-medium</item>

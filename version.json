@@ -1,8 +1,8 @@
 {
-  "versionCode": 15,
-  "versionName": "1.8.0",
-  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.8.0/app-release.apk",
-  "changelog": "• New reminder list in the menu: see and cancel your reminders. They also survive a restart of the phone.\n• Reminders follow delays when live times are available.\n• Icons show step-free vehicles and traffic jams.\n• Set a walking time per stop: departures you cannot reach are dimmed.\n• Lifts that are out of service are shown at your stops.\n• Optional disruption alerts for the lines of your saved stops.\n• The app is now also in German.",
-  "releaseDate": "2026-12-25",
+  "versionCode": 16,
+  "versionName": "1.9.0",
+  "apkUrl": "https://github.com/lazargugleta/WienerLinien-Android/releases/download/v1.9.0/app-release.apk",
+  "changelog": "• A reminder now shows next to its ride. Tap it to cancel, with undo.\n• The map has its own tab at the bottom. The row at the top holds only the filters.",
+  "releaseDate": "2026-12-26",
   "isMandatory": false
 }

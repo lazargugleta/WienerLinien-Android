@@ -31,11 +31,12 @@ data class Reminder(
         return if (checkEarly && check > now) check else maxOf(alertMillis, now)
     }
 
+    fun isFor(departure: DepartureItem): Boolean = plannedTime != null &&
+        departure.departureTimePlanned == plannedTime && departure.lineName == line && departure.rbl == rbl
+
     /** Moves the reminder to the live time of its trip. Cached or missing data changes nothing. */
     fun withLiveTime(departures: List<DepartureItem>, now: Long): Reminder {
-        val trip = departures.firstOrNull {
-            !it.isCached && plannedTime != null && it.departureTimePlanned == plannedTime && it.lineName == line
-        } ?: return this
+        val trip = departures.firstOrNull { !it.isCached && isFor(it) } ?: return this
         return copy(departureMillis = now + trip.countdown * MINUTE)
     }
 
